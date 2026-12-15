@@ -1,0 +1,1477 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>貪吃的怪獸</title>
+<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#ece7f5; --panel:#ffffff; --panel2:#f4f0fb; --ink:#2b2140; --muted:#6a5f86;
+    --line:#d5cbe9; --plum:#5e35b1; --plum-d:#4527a0; --plum-soft:#e3d9f7;
+    --amber:#f59e0b; --red:#c62828; --shadow:0 2px 10px rgba(69,39,160,.12);
+    --sticky-bg:rgba(255,255,255,.96);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#171126; --panel:#241a3d; --panel2:#2c2149; --ink:#efe9fb; --muted:#b3a6d4;
+      --line:#42336b; --plum:#b39ddb; --plum-d:#d1c4e9; --plum-soft:#372a5c;
+      --amber:#ffb300; --red:#ef9a9a; --shadow:0 2px 10px rgba(0,0,0,.45);
+      --sticky-bg:rgba(36,26,61,.97);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+  button,input,select,summary{min-height:2.25rem;font:inherit}
+  button{cursor:pointer}
+  .wrap{max-width:1080px;margin:0 auto;padding:12px 12px 40px}
+  h1,h2,h3{font-family:"Noto Serif TC",serif;margin:0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    box-shadow:var(--shadow);padding:16px;margin-top:14px}
+  .card>h2{font-size:1.15rem;margin-bottom:10px}
+  .muted{color:var(--muted)} .small{font-size:.85rem}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    border:1.5px solid var(--plum);background:var(--panel);color:var(--plum-d);
+    border-radius:12px;padding:9px 16px;font-weight:700;font-size:1rem;min-height:44px}
+  .btn.primary{background:var(--plum);color:#fff}
+  @media (prefers-color-scheme: dark){.btn.primary{color:#1d1433}}
+  .btn.danger{border-color:var(--red);color:var(--red)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.big{font-size:1.15rem;padding:13px 26px;border-radius:14px}
+  input[type=text]{width:100%;padding:11px 13px;border:1.5px solid var(--line);
+    border-radius:12px;background:var(--panel2);color:var(--ink);font-size:1.05rem;min-height:48px}
+  label.fld{display:block;font-weight:700;margin:12px 0 6px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .grow{flex:1 1 auto;min-width:0}
+  .err{background:#fdecea;color:#8e1414;border:1px solid #f3b8b3;border-radius:12px;
+    padding:11px 14px;margin-top:14px;font-weight:700}
+  @media (prefers-color-scheme: dark){.err{background:#3d1a24;color:#ffcdd2;border-color:#7a3049}}
+  .notice{background:var(--plum-soft);border:1px solid var(--line);border-radius:12px;
+    padding:11px 14px;margin-top:14px;font-weight:700}
+  .note{color:var(--muted);font-size:.88rem;line-height:1.65;margin:12px 0 0}
+
+  /* hero / home（房間頁面，版面比照《馬尼拉》） */
+  .banner{margin-top:6px;border-radius:18px;color:#fff;padding:24px 26px 22px;position:relative;overflow:hidden;
+    background:
+      radial-gradient(circle at 88% 18%, rgba(255,213,79,.35) 0 34px, transparent 60px),
+      repeating-linear-gradient(0deg,rgba(255,255,255,.045) 0 2px,transparent 2px 30px),
+      linear-gradient(150deg,#241243 0%,#3b1d6e 55%,#57308f 100%);
+    box-shadow:var(--shadow)}
+  .banner h1{font-size:2.35rem;letter-spacing:.08em;color:#ffe9a8}
+  .banner p{margin:9px 0 0;line-height:1.7;color:#e6dcfb;max-width:640px}
+  .banner .eyes{position:absolute;right:18px;bottom:12px;opacity:.95}
+  @media (max-width:640px){.banner h1{font-size:1.9rem}.banner .eyes{display:none}}
+  .home-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .home-grid .card{margin-top:14px}
+  @media (max-width:720px){.home-grid{grid-template-columns:1fr}}
+  .seg{display:flex;gap:8px;flex-wrap:wrap}
+  .seg button{flex:1 1 0;min-width:64px;border:1.5px solid var(--line);background:var(--panel2);
+    color:var(--ink);border-radius:12px;padding:10px 6px;font-weight:700;min-height:48px}
+  .seg button.on{background:var(--plum);border-color:var(--plum);color:#fff}
+  @media (prefers-color-scheme: dark){.seg button.on{color:#1d1433}}
+  .home-btn{width:100%;margin-top:14px;min-height:52px;font-size:1.05rem}
+  .code-input{text-transform:uppercase;letter-spacing:.35em;font-weight:900;text-align:center;font-size:1.3rem}
+  details.rules summary{font-weight:900;font-size:1.1rem;cursor:pointer;padding:6px 0;
+    font-family:"Noto Serif TC",serif}
+  details.rules ul{margin:8px 0 4px;padding-left:1.25em;line-height:1.75}
+  details.rules li{margin:6px 0}
+
+  /* action bar（固定最上面） */
+  .actionbar{position:sticky;top:0;z-index:60;background:var(--sticky-bg);
+    border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);
+    padding:12px 16px;margin-top:6px;backdrop-filter:blur(6px)}
+  .roomline{display:flex;gap:10px;flex-wrap:wrap;align-items:center;color:var(--muted);
+    font-size:.9rem;font-weight:700}
+  .roomcode{font-size:1.35rem;letter-spacing:.3em;color:var(--plum-d);font-weight:900}
+  .phase{font-family:"Noto Serif TC",serif;font-weight:900;font-size:1.25rem;margin-top:4px}
+  .instr{line-height:1.65;margin-top:3px}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  .countdown{font-size:1.3rem;font-weight:900;color:var(--plum-d);text-align:center;
+    background:var(--plum-soft);border-radius:12px;padding:14px;margin-bottom:12px}
+  .step-tag{display:inline-block;background:var(--plum);color:#fff;border-radius:8px;
+    font-size:.8rem;padding:2px 9px;margin-right:8px;vertical-align:2px;
+    font-family:"Noto Sans TC",sans-serif}
+  @media (prefers-color-scheme: dark){.step-tag{color:#1d1433}}
+
+  /* players */
+  .player{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1.5px solid var(--line);
+    border-radius:14px;margin-top:9px;background:var(--panel2)}
+  .player.me{border-color:var(--plum)}
+  .player.turn{box-shadow:0 0 0 2px var(--amber) inset}
+  .player.out{opacity:.55}
+  .player.seat-empty{border-style:dashed}
+  .pdot{width:42px;height:42px;border-radius:50%;flex:0 0 42px;display:flex;align-items:center;
+    justify-content:center;color:#fff;font-weight:900;font-size:1.1rem;
+    text-shadow:0 1px 2px rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.65)}
+  .pname{font-weight:900;font-size:1.05rem}
+  .badge{display:inline-block;background:var(--plum-soft);color:var(--plum-d);border-radius:999px;
+    font-size:.75rem;font-weight:700;padding:2px 9px;margin-left:6px;vertical-align:2px}
+  .badge.ready{background:#d9f0d9;color:#1b5e20}
+  .badge.outb{background:#f6d5d5;color:#8e1414}
+  @media (prefers-color-scheme: dark){
+    .badge.ready{background:#23402a;color:#a5d6a7}
+    .badge.outb{background:#47202c;color:#ef9a9a}}
+  .pmeta{color:var(--muted);font-size:.9rem;line-height:1.55;margin-top:2px}
+  .dot-on,.dot-off{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+  .dot-on{background:#43a047}.dot-off{background:#c62828}
+
+  /* attic board + track */
+  .attic-wrap{position:relative;width:min(100%,620px);aspect-ratio:1;margin:4px auto 0;
+    container-type:inline-size}
+  .track-cell{position:absolute;width:14.2857%;height:14.2857%;padding:1.1%}
+  .window{width:100%;height:100%;border-radius:18%;position:relative;
+    background:linear-gradient(180deg,#ffe9a8,#f7c873);
+    border:2px solid #8d6e63;box-shadow:inset 0 0 0 2px rgba(255,255,255,.5)}
+  .window::before,.window::after{content:"";position:absolute;background:rgba(141,110,99,.55)}
+  .window::before{left:50%;top:6%;bottom:6%;width:2px;transform:translateX(-50%)}
+  .window::after{top:50%;left:6%;right:6%;height:2px;transform:translateY(-50%)}
+  .window.start{background:linear-gradient(180deg,#b39ddb,#7e57c2);border-color:#4527a0}
+  .window.pit{background:linear-gradient(180deg,#ffccbc,#ff8a65);border-color:#bf360c}
+  .window .cell-label{position:absolute;left:0;right:0;bottom:2%;text-align:center;
+    font-size:2.4cqw;font-weight:900;color:#4e342e;z-index:3;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+  .window.start .cell-label{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+  .window .cell-art{position:absolute;inset:8% 12% 20%;z-index:2}
+  .window .cell-art svg{width:100%;height:100%}
+  .tokens{position:absolute;inset:0;z-index:5;display:flex;flex-wrap:wrap;
+    align-items:center;justify-content:center;gap:2px;padding:12%}
+  .token{width:44%;aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    color:#fff;font-weight:900;font-size:3.4cqw;border:2px solid #fff;
+    text-shadow:0 1px 2px rgba(0,0,0,.5);box-shadow:0 2px 5px rgba(0,0,0,.35)}
+  .token.solo{width:62%}
+  .token.step-pop{animation:stepPop .4s ease}
+  @keyframes stepPop{0%{transform:scale(.4)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+  .attic{position:absolute;left:14.2857%;top:14.2857%;width:71.4286%;height:71.4286%;
+    display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);gap:1.4%;
+    background:linear-gradient(160deg,#4a3566,#33234d);border-radius:3.5%;padding:1.6%;
+    box-shadow:inset 0 0 0 3px rgba(255,233,168,.25),0 4px 14px rgba(0,0,0,.3)}
+  .cell{position:relative;border-radius:9%;overflow:hidden;background:#241839}
+  .tile{position:absolute;inset:0;border:0;padding:9%;border-radius:9%;width:100%;height:100%;
+    background:
+      repeating-linear-gradient(90deg,rgba(0,0,0,.10) 0 2px,transparent 2px 26%),
+      linear-gradient(155deg,#c89b6d,#a97c50 60%,#8f653d);
+    box-shadow:inset 0 0 0 2px rgba(93,64,55,.55),inset 0 3px 5px rgba(255,255,255,.25);
+    display:flex;align-items:center;justify-content:center}
+  .tile svg{width:100%;height:100%;pointer-events:none}
+  button.tile{cursor:pointer}
+  button.tile.clickable{box-shadow:inset 0 0 0 3px var(--amber),inset 0 3px 5px rgba(255,255,255,.25),
+    0 0 0 2px rgba(245,158,11,.55)}
+  button.tile.clickable:hover{filter:brightness(1.1)}
+  .tile.seg-hover{filter:brightness(1.22)}
+  .tile .arrow{position:absolute;right:3%;bottom:1%;font-size:3.6cqw;font-weight:900;
+    color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.65);pointer-events:none;line-height:1}
+  .monster{position:absolute;inset:0}
+  .monster svg{width:100%;height:100%;display:block}
+  .monster.just-revealed{animation:revealPop .5s ease}
+  @keyframes revealPop{0%{transform:scale(.55);opacity:.2}60%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+  .mouth-snacks{position:absolute;left:16%;right:16%;bottom:9%;height:30%;
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:center;align-content:center;
+    line-height:1;pointer-events:none}
+  .snack{font-size:3.6cqw;font-weight:900;margin:0 .4cqw;
+    text-shadow:0 0 2px #fff,0 1px 2px rgba(0,0,0,.6)}
+  .snack.feed-pop{animation:feedPop .55s ease}
+  @keyframes feedPop{0%{transform:scale(2.6) rotate(-24deg)}100%{transform:scale(1) rotate(0)}}
+  .snack-count{position:absolute;top:3%;right:3%;background:rgba(36,18,67,.85);color:#ffe9a8;
+    border-radius:999px;font-size:2.7cqw;font-weight:900;padding:.2cqw 1.6cqw;z-index:4}
+  .board-legend{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;
+    color:var(--muted);font-size:.88rem;font-weight:700;margin-top:10px}
+  .winner-banner{text-align:center;background:var(--plum-soft)}
+  .winner-banner .big{font-family:"Noto Serif TC",serif;font-size:1.7rem;font-weight:900}
+  .log{line-height:1.7;font-size:.95rem;max-height:260px;overflow:auto}
+  .log div{padding:3px 0;border-bottom:1px dashed var(--line)}
+  .log div:last-child{border-bottom:0}
+
+  /* confirm modal */
+  .confirm-overlay{position:fixed;inset:0;z-index:200;background:rgba(23,12,45,.6);
+    display:flex;align-items:center;justify-content:center;padding:18px;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  .confirm-overlay[hidden]{display:none!important}
+  .confirm-box{background:var(--panel);color:var(--ink);border:1px solid var(--line);
+    border-radius:18px;box-shadow:var(--shadow);padding:22px;max-width:440px;width:100%}
+  .confirm-box h2{font-size:1.3rem;margin-bottom:10px}
+  .confirm-box p{line-height:1.7;margin:0 0 18px;color:var(--muted)}
+  .confirm-actions{display:flex;gap:10px;flex-wrap:wrap}
+  .confirm-actions .btn{flex:1 1 140px}
+  @media (prefers-reduced-motion:reduce){
+    .monster.just-revealed,.snack.feed-pop,.token.step-pop{animation:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="confirm-overlay" id="confirmOverlay" hidden>
+  <div class="confirm-box" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+    <h2 id="confirmTitle">確定嗎？</h2>
+    <p id="confirmText"></p>
+    <div class="confirm-actions">
+      <button type="button" class="btn" id="confirmCancel" onclick="uiConfirmCancel()">取消，留在對局</button>
+      <button type="button" class="btn danger" id="confirmOk" onclick="uiConfirmOk()">確定</button>
+    </div>
+  </div>
+</div>
+<script>
+"use strict";
+/* ================= 常數 ================= */
+var COLORS = [
+  {name:"紅", hex:"#e53935", snack:"●"},
+  {name:"藍", hex:"#1e88e5", snack:"✓"},
+  {name:"綠", hex:"#43a047", snack:"○"},
+  {name:"黃", hex:"#f9a825", snack:"●"}
+];
+var BOT_NAMES = ["阿閣","小燈","木箱哥","灰塵妹"];
+var PEER_PREFIX = "tan-chi-guai-shou-";
+var TRACK = 24, PIT = 23; /* 起點 0，看門狗 Pit 在起點前一格（23） */
+
+/* 跑道座標：7×7 外圍 24 格，起點在左下角，順時針前進 */
+var TRACK_XY = (function(){
+  var pts = [], r, c;
+  pts.push([6,0]);                       /* 0 起點（左下） */
+  for(r=5;r>=0;r--) pts.push([r,0]);     /* 左側往上 1..6 */
+  for(c=1;c<=6;c++) pts.push([0,c]);     /* 上方往右 7..12 */
+  for(r=1;r<=6;r++) pts.push([r,6]);     /* 右側往下 13..18 */
+  for(c=5;c>=1;c--) pts.push([6,c]);     /* 下方往左 19..23（23=Pit） */
+  return pts;
+})();
+
+function esc(s){return String(s==null?"":s).replace(/[&<>\"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));
+  var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function rng(seed){var t=seed+0x6D2B79F5;return function(){
+  t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);
+  return ((t^t>>>14)>>>0)/4294967296;};}
+
+/* ================= 原創手繪風 SVG：垃圾板塊圖案 ================= */
+function junkIcon(tileId){
+  var type = tileId % 12, v = Math.floor(tileId/12);
+  var palettes = [
+    ["#ef6c57","#ffd54f","#5c9ded"],["#26a69a","#ffcc80","#ec7fb0"],
+    ["#7e57c2","#aed581","#ffb74d"],["#42a5f5","#ef9a9a","#fff176"]];
+  var p = palettes[(tileId*7)%4], a=p[0], b=p[1], c=p[2];
+  var s = 'stroke="#4e342e" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"';
+  var inner = "";
+  if(type===0){ /* 檯燈 */
+    inner = '<path d="M22 12 L42 12 L50 32 L14 32 Z" fill="'+a+'" '+s+'/>'+
+      '<circle cx="32" cy="38" r="5" fill="'+b+'" '+s+'/>'+
+      '<path d="M32 43 L32 54 M20 56 L44 56" fill="none" '+s+'/>';
+  } else if(type===1){ /* 書堆 */
+    inner = '<rect x="12" y="42" width="40" height="11" rx="2" fill="'+a+'" '+s+'/>'+
+      '<rect x="16" y="31" width="34" height="11" rx="2" fill="'+c+'" '+s+'/>'+
+      '<rect x="20" y="20" width="27" height="11" rx="2" fill="'+b+'" '+s+'/>'+
+      '<path d="M18 47 L46 47 M22 36 L44 36" stroke="#fff" stroke-width="2"/>';
+  } else if(type===2){ /* 木箱 */
+    inner = '<rect x="11" y="18" width="42" height="36" rx="3" fill="'+b+'" '+s+'/>'+
+      '<path d="M11 30 L53 30 M11 42 L53 42 M11 18 L53 54 M53 18 L11 54" fill="none" '+s+' opacity=".55"/>';
+  } else if(type===3){ /* 帽子 */
+    inner = '<path d="M20 44 C20 24 26 14 32 14 C38 14 44 24 44 44 Z" fill="'+a+'" '+s+'/>'+
+      '<rect x="20" y="37" width="24" height="7" fill="'+c+'" '+s+'/>'+
+      '<ellipse cx="32" cy="48" rx="23" ry="6" fill="'+a+'" '+s+'/>';
+  } else if(type===4){ /* 鬧鐘 */
+    inner = '<circle cx="32" cy="36" r="19" fill="#fff8e1" '+s+'/>'+
+      '<circle cx="32" cy="36" r="19" fill="none" stroke="'+a+'" stroke-width="5"/>'+
+      '<path d="M32 36 L32 25 M32 36 L41 40" fill="none" '+s+'/>'+
+      '<path d="M18 20 L13 12 M46 20 L51 12" fill="none" '+s+'/>'+
+      '<circle cx="12" cy="11" r="5" fill="'+b+'" '+s+'/><circle cx="52" cy="11" r="5" fill="'+b+'" '+s+'/>';
+  } else if(type===5){ /* 椅子 */
+    inner = '<rect x="18" y="10" width="7" height="30" rx="3" fill="'+a+'" '+s+'/>'+
+      '<rect x="18" y="16" width="26" height="7" rx="3" fill="'+a+'" '+s+'/>'+
+      '<rect x="14" y="38" width="36" height="8" rx="3" fill="'+c+'" '+s+'/>'+
+      '<path d="M19 46 L17 57 M45 46 L47 57" fill="none" '+s+'/>';
+  } else if(type===6){ /* 雨傘 */
+    inner = '<path d="M8 36 C8 18 20 9 32 9 C44 9 56 18 56 36 C50 30 44 30 40 36 C36 30 28 30 24 36 C20 30 14 30 8 36 Z" fill="'+a+'" '+s+'/>'+
+      '<path d="M32 9 L32 48 C32 55 24 55 24 49" fill="none" '+s+'/>';
+  } else if(type===7){ /* 靴子 */
+    inner = '<path d="M22 10 L40 10 L40 38 L54 46 L54 55 L22 55 Z" fill="'+a+'" '+s+'/>'+
+      '<rect x="20" y="8" width="22" height="8" rx="3" fill="'+b+'" '+s+'/>'+
+      '<path d="M22 48 L54 48" stroke="#fff" stroke-width="2.5"/>';
+  } else if(type===8){ /* 茶壺 */
+    inner = '<path d="M18 30 C18 20 25 16 32 16 C39 16 46 20 46 30 L46 46 C46 52 40 55 32 55 C24 55 18 52 18 46 Z" fill="'+c+'" '+s+'/>'+
+      '<path d="M18 32 L7 26 L10 38 L18 40 M46 30 C54 28 56 38 46 42" fill="none" '+s+'/>'+
+      '<circle cx="32" cy="13" r="4" fill="'+a+'" '+s+'/>';
+  } else if(type===9){ /* 盆栽 */
+    inner = '<path d="M32 34 C32 24 26 18 17 17 C18 27 24 33 32 34 C32 24 38 18 47 17 C46 27 40 33 32 34" fill="'+a+'" '+s+'/>'+
+      '<path d="M32 34 L32 42" fill="none" '+s+'/>'+
+      '<path d="M20 42 L44 42 L40 57 L24 57 Z" fill="'+b+'" '+s+'/>';
+  } else if(type===10){ /* 畫框 */
+    inner = '<rect x="11" y="11" width="42" height="42" rx="3" fill="'+b+'" '+s+'/>'+
+      '<rect x="17" y="17" width="30" height="30" fill="#e3f2fd" '+s+'/>'+
+      '<circle cx="26" cy="26" r="4" fill="'+a+'"/>'+
+      '<path d="M17 47 L29 33 L37 41 L42 36 L47 47 Z" fill="'+c+'" '+s+'/>';
+  } else { /* 小熊玩偶 */
+    inner = '<circle cx="20" cy="17" r="7" fill="'+a+'" '+s+'/><circle cx="44" cy="17" r="7" fill="'+a+'" '+s+'/>'+
+      '<circle cx="32" cy="28" r="15" fill="'+a+'" '+s+'/>'+
+      '<ellipse cx="32" cy="34" rx="7" ry="5.5" fill="'+b+'" '+s+'/>'+
+      '<circle cx="26" cy="25" r="2.2" fill="#33241a"/><circle cx="38" cy="25" r="2.2" fill="#33241a"/>'+
+      '<ellipse cx="32" cy="50" rx="12" ry="9" fill="'+a+'" '+s+'/>'+
+      '<ellipse cx="32" cy="50" rx="6.5" ry="5" fill="'+b+'"/>';
+  }
+  return '<svg viewBox="0 0 64 64" aria-hidden="true">'+inner+'</svg>';
+}
+
+/* ================= 原創怪獸 SVG（依 seed 決定長相） ================= */
+var MONSTER_BODIES = ["#7e57c2","#26a69a","#ef6c57","#5c9ded","#9ccc65","#ec7fb0","#ffb74d","#4db6ac","#ba68c8","#64b5f6"];
+function monsterSvg(seed){
+  var r = rng(seed*131+17);
+  var body = MONSTER_BODIES[Math.floor(r()*MONSTER_BODIES.length)];
+  var belly = MONSTER_BODIES[Math.floor(r()*MONSTER_BODIES.length)];
+  var eyes = 1 + Math.floor(r()*3);            /* 1~3 隻眼 */
+  var horn = Math.floor(r()*3);                /* 0 角 1 觸角 2 耳朵 */
+  var look = (r()-0.5)*4;
+  var s = 'stroke="#33241a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"';
+  var out = '<svg viewBox="0 0 100 100" aria-hidden="true">';
+  out += '<rect x="0" y="0" width="100" height="100" fill="#2e2150"/>';
+  out += '<circle cx="14" cy="14" r="1.6" fill="#ffe9a8" opacity=".7"/><circle cx="86" cy="10" r="1.3" fill="#ffe9a8" opacity=".6"/><circle cx="90" cy="30" r="1.1" fill="#ffe9a8" opacity=".5"/>';
+  if(horn===0){
+    out += '<path d="M24 26 C16 16 14 8 17 3 C24 8 29 15 30 24 Z" fill="#ffe9a8" '+s+'/>';
+    out += '<path d="M76 26 C84 16 86 8 83 3 C76 8 71 15 70 24 Z" fill="#ffe9a8" '+s+'/>';
+  } else if(horn===1){
+    out += '<path d="M38 18 C36 9 31 5 26 4 M62 18 C64 9 69 5 74 4" fill="none" '+s+'/>';
+    out += '<circle cx="25" cy="4" r="4.5" fill="#ffd54f" '+s+'/><circle cx="75" cy="4" r="4.5" fill="#ffd54f" '+s+'/>';
+  } else {
+    out += '<ellipse cx="15" cy="38" rx="8" ry="13" fill="'+body+'" '+s+' transform="rotate(-18 15 38)"/>';
+    out += '<ellipse cx="85" cy="38" rx="8" ry="13" fill="'+body+'" '+s+' transform="rotate(18 85 38)"/>';
+  }
+  out += '<path d="M14 96 C10 55 20 16 50 14 C80 16 90 55 86 96 Z" fill="'+body+'" '+s+'/>';
+  out += '<ellipse cx="50" cy="84" rx="24" ry="15" fill="'+belly+'" opacity=".55"/>';
+  var eyeXs = eyes===1 ? [50] : eyes===2 ? [35,65] : [28,50,72];
+  eyeXs.forEach(function(x,i){
+    var y = eyes===3 && i===1 ? 30 : 38;
+    var rad = eyes===1 ? 13 : 9.5;
+    out += '<circle cx="'+x+'" cy="'+y+'" r="'+rad+'" fill="#fff" '+s+'/>';
+    out += '<circle cx="'+(x+look)+'" cy="'+(y+1)+'" r="'+(rad*0.45)+'" fill="#33241a"/>';
+    out += '<circle cx="'+(x+look+1.6)+'" cy="'+(y-1.6)+'" r="'+(rad*0.16)+'" fill="#fff"/>';
+  });
+  /* 嘴巴（點心畫在這裡） */
+  out += '<ellipse cx="50" cy="72" rx="27" ry="16" fill="#4a1420" '+s+'/>';
+  out += '<path d="M30 61 L35 61 L32.5 68 Z M44 58.5 L49 58.5 L46.5 65.5 Z M58 58.5 L63 58.5 L60.5 65.5 Z M68 62 L72 63 L69.5 69 Z" fill="#fff"/>';
+  out += '<ellipse cx="50" cy="81" rx="14" ry="5.5" fill="#c2185b" opacity=".8"/>';
+  out += '</svg>';
+  return out;
+}
+function dogSvg(){
+  var s = 'stroke="#4e342e" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"';
+  return '<svg viewBox="0 0 64 64" aria-hidden="true">'+
+    '<ellipse cx="15" cy="26" rx="8" ry="15" fill="#6d4c41" '+s+' transform="rotate(14 15 26)"/>'+
+    '<ellipse cx="49" cy="26" rx="8" ry="15" fill="#6d4c41" '+s+' transform="rotate(-14 49 26)"/>'+
+    '<circle cx="32" cy="30" r="19" fill="#bcaaa4" '+s+'/>'+
+    '<ellipse cx="32" cy="39" rx="10" ry="8" fill="#efebe9" '+s+'/>'+
+    '<ellipse cx="32" cy="35" rx="4.5" ry="3.4" fill="#33241a"/>'+
+    '<path d="M32 38 L32 43 M26 46 C29 49 35 49 38 46" fill="none" '+s+'/>'+
+    '<circle cx="24" cy="26" r="2.6" fill="#33241a"/><circle cx="40" cy="26" r="2.6" fill="#33241a"/>'+
+    '<path d="M19 18 L27 21 M45 18 L37 21" fill="none" '+s+'/>'+
+    '<path d="M16 52 C24 58 40 58 48 52 L48 59 C40 64 24 64 16 59 Z" fill="#c62828" '+s+'/>'+
+    '<circle cx="32" cy="59" r="3.4" fill="#ffd54f" '+s+'/></svg>';
+}
+function doorSvg(){
+  var s = 'stroke="#33241a" stroke-width="2.4" stroke-linejoin="round"';
+  return '<svg viewBox="0 0 64 64" aria-hidden="true">'+
+    '<path d="M16 60 L16 16 C16 9 22 5 32 5 C42 5 48 9 48 16 L48 60 Z" fill="#8d6e63" '+s+'/>'+
+    '<path d="M23 60 L23 20 C23 15 27 12 32 12 C37 12 41 15 41 20 L41 60" fill="none" '+s+' opacity=".6"/>'+
+    '<circle cx="42" cy="36" r="3" fill="#ffd54f" '+s+'/></svg>';
+}
+function boneSvg(size){
+  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 64 64" aria-hidden="true" style="vertical-align:-4px">'+
+    '<path d="M14 22 C7 22 4 14 9 9 C13 5 20 7 22 12 L42 32 C47 30 54 32 58 36 C63 41 60 49 53 49 C48 49 44 45 44 41 L24 21 C21 24 17 22 14 22 Z" '+
+    'fill="#efebe9" stroke="#8d6e63" stroke-width="2.6" stroke-linejoin="round" transform="rotate(90 32 32)"/></svg>';
+}
+function bannerEyesSvg(){
+  return '<svg class="eyes" width="190" height="74" viewBox="0 0 190 74" aria-hidden="true">'+
+    '<g fill="#fff"><circle cx="30" cy="30" r="15"/><circle cx="66" cy="22" r="11"/>'+
+    '<circle cx="104" cy="34" r="17"/><circle cx="146" cy="24" r="12"/><circle cx="172" cy="44" r="9"/></g>'+
+    '<g fill="#33241a"><circle cx="34" cy="32" r="6.5"/><circle cx="63" cy="24" r="4.8"/>'+
+    '<circle cx="99" cy="37" r="7.5"/><circle cx="150" cy="26" r="5.2"/><circle cx="170" cy="46" r="4"/></g>'+
+    '<path d="M78 62 C92 54 116 54 130 62" fill="none" stroke="#ffe9a8" stroke-width="4" stroke-linecap="round"/>'+
+    '<path d="M88 59 L92 59 L90 66 Z M104 57 L108 57 L106 64 Z M118 59 L122 59 L120 66 Z" fill="#fff"/></svg>';
+}
+/* ================= 用戶端狀態 ================= */
+var client = {
+  mode: null,            /* 'host' | 'guest' | 'solo' */
+  myName: "", code: "", peer: null, hostConn: null,
+  conns: {},             /* host: seatId -> conn */
+  mySeatId: null, view: null, error: "", joining: false,
+  homePlayerCount: 4, seenAnimSeq: 0, seenMoveSeq: 0
+};
+var host = null;         /* 房主權威狀態（solo 時同樣使用） */
+var botTimer = null, countdownTimer = null, resolveTimer = null;
+
+function log(G, msg){
+  G.log.unshift(msg);
+  if(G.log.length > 80) G.log.length = 80;
+}
+function playerById(G, seatId){
+  for(var i=0;i<G.players.length;i++) if(G.players[i].seatId===seatId) return G.players[i];
+  return null;
+}
+function seatIndex(G, seatId){
+  for(var i=0;i<G.players.length;i++) if(G.players[i].seatId===seatId) return i;
+  return -1;
+}
+function clearTimers(){
+  if(botTimer){ clearTimeout(botTimer); botTimer = null; }
+  if(resolveTimer){ clearTimeout(resolveTimer); resolveTimer = null; }
+  stopCountdown();
+}
+
+/* ================= 房主：建立房間狀態 ================= */
+function newHostState(settings){
+  return {
+    phase: "lobby",            /* lobby | play | over */
+    settings: settings,        /* {playerCount, botCount} */
+    players: [],               /* 含機器人座位（開局時補齊） */
+    cells: [],                 /* 25 格 {seed, snacks:[colorIdx]} */
+    tiles: [],                 /* 25 格 tileId，-1 = 露出空格 */
+    emptyIdx: -1, turnSeatId: null, stage: "slide", /* slide | resolve */
+    countdown: null, winner: null, log: [], turnCount: 0,
+    statusText: "", anim: null, animSeq: 0, lastMove: null, moveSeq: 0,
+    memory: {},                /* seatId -> {cellIdx:{s,t}} 機器人/託管記憶 */
+    res: null,                 /* 進行中的結算 {seatId, revealedIdx, stepsLeft} */
+    gen: 0                     /* 中止/離開時遞增，作廢舊計時器 */
+  };
+}
+function makePlayer(seatId, name, isBot){
+  return { seatId: seatId, name: name, isBot: !!isBot, connected: !isBot,
+    ready: !!isBot, colorIdx: 0, pos: 0, hasBone: true, alive: true };
+}
+function humanSlots(G){ return G.settings.playerCount - G.settings.botCount; }
+function humans(G){ return G.players.filter(function(p){return !p.isBot;}); }
+
+function hostCreateRoom(name, settings){
+  client.mode = "host"; client.myName = name; client.error = "";
+  host = newHostState(settings);
+  var me = makePlayer("s1", name, false);
+  me.colorIdx = 0; host.players.push(me);
+  client.mySeatId = "s1";
+  log(host, name+" 建立了房間。");
+  tryOpenPeer(0);
+  render();
+}
+function tryOpenPeer(attempt){
+  if(typeof Peer === "undefined"){
+    client.error = "連線元件載入失敗，請檢查網路後重新整理。"; render(); return;
+  }
+  var chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", code = "";
+  for(var i=0;i<4;i++) code += chars[Math.floor(Math.random()*chars.length)];
+  client.code = code;
+  var peer = new Peer(PEER_PREFIX + code.toLowerCase());
+  client.peer = peer;
+  peer.on("open", function(){ render(); });
+  peer.on("connection", function(conn){ hostOnConnection(conn); });
+  peer.on("disconnected", function(){ try{ peer.reconnect(); }catch(e){} });
+  peer.on("error", function(err){
+    if(err && err.type === "unavailable-id" && attempt < 6){
+      try{ peer.destroy(); }catch(e){}
+      tryOpenPeer(attempt+1);
+    } else if(client.mode === "host"){
+      client.error = "房間連線發生問題（"+(err&&err.type||"未知")+"），請重新整理後再試。";
+      render();
+    }
+  });
+}
+function hostOnConnection(conn){
+  conn.on("data", function(data){
+    if(!data || !host) return;
+    if(data.t === "join") hostHandleJoin(conn, data);
+    else if(data.t === "act" && conn._seatId) hostHandleAction(conn._seatId, data.action||{});
+    else if(data.t === "ready" && conn._seatId) hostSetReady(conn._seatId, !!data.ready);
+    else if(data.t === "leave" && conn._seatId) hostHandleLeave(conn._seatId);
+  });
+  conn.on("close", function(){
+    if(conn._seatId) hostHandleDisconnect(conn._seatId, conn);
+  });
+  conn.on("error", function(){
+    if(conn._seatId) hostHandleDisconnect(conn._seatId, conn);
+  });
+}
+function hostHandleJoin(conn, data){
+  var G = host;
+  var name = String(data.name||"").trim().slice(0,12) || "玩家";
+  /* 同名斷線座位 → 重連接回 */
+  var existing = null;
+  G.players.forEach(function(p){
+    if(!p.isBot && !p.connected && p.name === name) existing = p;
+  });
+  if(existing){
+    existing.connected = true;
+    conn._seatId = existing.seatId;
+    client.conns[existing.seatId] = conn;
+    log(G, name+" 重新連線。");
+    conn.send({t:"joined", seatId: existing.seatId, code: client.code});
+    broadcast(); return;
+  }
+  if(G.phase !== "lobby"){
+    conn.send({t:"reject", reason:"對局已經開始，無法加入。"}); return;
+  }
+  if(humans(G).length >= humanSlots(G)){
+    conn.send({t:"reject", reason:"房間真人座位已滿（房主設定 "+humanSlots(G)+" 位真人）。"}); return;
+  }
+  if(G.players.some(function(p){return p.name===name;})){
+    conn.send({t:"reject", reason:"這個名字已經有人用了，換一個名字再加入。"}); return;
+  }
+  var seatId = "s" + (Math.max.apply(null, G.players.map(function(p){
+    return parseInt(p.seatId.slice(1),10)||0; }).concat([0])) + 1);
+  var p = makePlayer(seatId, name, false);
+  p.colorIdx = G.players.length % 4;
+  G.players.push(p);
+  conn._seatId = seatId;
+  client.conns[seatId] = conn;
+  stopCountdown();
+  log(G, name+" 加入房間。");
+  conn.send({t:"joined", seatId: seatId, code: client.code});
+  broadcast();
+}
+function hostHandleDisconnect(seatId, conn){
+  if(client.conns[seatId] && client.conns[seatId] !== conn) return;
+  delete client.conns[seatId];
+  var p = host && playerById(host, seatId);
+  if(!p || p.isBot) return;
+  p.connected = false;
+  if(host.phase === "lobby"){ p.ready = false; stopCountdown(); }
+  log(host, p.name+" 斷線"+(host.phase==="lobby"?"。":"，由機器人託管。"));
+  broadcast(); scheduleBot();
+}
+function hostHandleLeave(seatId){
+  var G = host; if(!G) return;
+  var p = playerById(G, seatId); if(!p) return;
+  delete client.conns[seatId];
+  if(G.phase === "lobby"){
+    G.players = G.players.filter(function(x){return x.seatId!==seatId;});
+    G.players.forEach(function(x,i){ x.colorIdx = i % 4; });
+    stopCountdown();
+    log(G, p.name+" 離開房間。");
+  } else {
+    p.connected = false;
+    log(G, p.name+" 離開對局，由機器人託管。");
+  }
+  broadcast(); scheduleBot();
+}
+function hostSetReady(seatId, ready){
+  var G = host; if(!G || G.phase !== "lobby") return;
+  var p = playerById(G, seatId); if(!p || p.isBot) return;
+  p.ready = ready;
+  if(!ready) stopCountdown();
+  broadcast(); maybeStartCountdown();
+}
+function hostUpdateSettings(playerCount, botCount){
+  var G = host; if(!G || G.phase !== "lobby") return;
+  playerCount = Math.max(2, Math.min(4, playerCount|0));
+  botCount = Math.max(0, Math.min(playerCount-1, botCount|0));
+  if(humans(G).length > playerCount - botCount){
+    client.error = "目前已有 "+humans(G).length+" 位真人，真人座位不能少於這個數字。";
+    render(); return;
+  }
+  client.error = "";
+  G.settings = {playerCount: playerCount, botCount: botCount};
+  G.players.forEach(function(p){ if(!p.isBot) p.ready = false; });
+  stopCountdown();
+  log(G, "房主更新設定："+playerCount+" 人（機器人補位 "+botCount+"），全員準備已重置。");
+  broadcast();
+}
+function lobbyReadyToStart(G){
+  return humans(G).length === humanSlots(G) &&
+    humans(G).every(function(p){return p.connected && p.ready;});
+}
+function maybeStartCountdown(){
+  var G = host; if(!G || G.phase !== "lobby") return;
+  if(!lobbyReadyToStart(G) || G.countdown !== null) return;
+  G.countdown = 3;
+  log(G, "全員準備完成，3 秒後開始！");
+  broadcast();
+  countdownTimer = setInterval(function(){
+    if(!host || host.phase !== "lobby" || !lobbyReadyToStart(host)){
+      stopCountdown(); broadcast(); return;
+    }
+    host.countdown -= 1;
+    if(host.countdown <= 0){
+      stopCountdown();
+      startGame();
+    } else broadcast();
+  }, 1000);
+}
+function stopCountdown(){
+  if(countdownTimer){ clearInterval(countdownTimer); countdownTimer = null; }
+  if(host) host.countdown = null;
+}
+
+/* ================= 開局 ================= */
+function startGame(){
+  var G = host; if(!G) return;
+  clearTimers();
+  G.gen++;
+  /* 機器人補位到設定人數 */
+  var usedNames = G.players.map(function(p){return p.name;});
+  var botIdx = 0;
+  while(G.players.length < G.settings.playerCount){
+    var nm = BOT_NAMES[botIdx % BOT_NAMES.length]; botIdx++;
+    if(usedNames.indexOf(nm) >= 0) nm = nm + botIdx;
+    usedNames.push(nm);
+    var seatId = "s" + (Math.max.apply(null, G.players.map(function(p){
+      return parseInt(p.seatId.slice(1),10)||0; }).concat([0])) + 1);
+    G.players.push(makePlayer(seatId, nm, true));
+  }
+  G.players.forEach(function(p,i){
+    p.colorIdx = i % 4; p.pos = 0; p.hasBone = true; p.alive = true;
+  });
+  var seeds = shuffle([0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24]);
+  G.cells = seeds.map(function(sd){ return {seed: sd, snacks: []}; });
+  var tileIds = shuffle([0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23]);
+  G.emptyIdx = Math.floor(Math.random()*25);
+  G.tiles = [];
+  var ti = 0;
+  for(var i=0;i<25;i++) G.tiles.push(i===G.emptyIdx ? -1 : tileIds[ti++]);
+  G.phase = "play"; G.stage = "slide"; G.winner = null;
+  G.turnCount = 0; G.anim = null; G.lastMove = null; G.res = null;
+  var startIdx = Math.floor(Math.random()*G.players.length);
+  G.turnSeatId = G.players[startIdx].seatId;
+  /* 所有人一開始都看得到露出的那隻怪獸（0 個點心） */
+  G.memory = {};
+  G.players.forEach(function(p){
+    G.memory[p.seatId] = {};
+    G.memory[p.seatId][G.emptyIdx] = {s:0, t:0};
+  });
+  G.statusText = "輪到 "+G.players[startIdx].name+" 滑動垃圾板塊。";
+  log(G, "遊戲開始！"+G.players.length+" 人進入閣樓，起始玩家是 "+
+    G.players[startIdx].name+"（"+COLORS[G.players[startIdx].colorIdx].name+"色）。");
+  broadcast(); scheduleBot();
+}
+
+/* ================= 滑動 ================= */
+function slideOptions(G){
+  /* 可點的板塊：與空格同一橫列或直行；點哪片，整段朝空格滑，露出點的那格 */
+  var er = Math.floor(G.emptyIdx/5), ec = G.emptyIdx%5, opts = [];
+  for(var i=0;i<25;i++){
+    if(i===G.emptyIdx) continue;
+    var r = Math.floor(i/5), c = i%5;
+    if(r!==er && c!==ec) continue;
+    var seg = [], step = (r===er) ? (ec>c?1:-1) : (er>r?5:-5);
+    for(var j=i;j!==G.emptyIdx;j+=step) seg.push(j);
+    opts.push({clickIdx:i, revealedIdx:i, segment:seg});
+  }
+  return opts;
+}
+function rememberAll(G, cellIdx, s){
+  G.players.forEach(function(p){
+    if(!G.memory[p.seatId]) G.memory[p.seatId] = {};
+    G.memory[p.seatId][cellIdx] = {s:s, t:G.turnCount};
+  });
+}
+function doSlide(seatId, clickIdx){
+  var G = host; if(!G || G.phase!=="play" || G.stage!=="slide") return;
+  if(G.turnSeatId !== seatId) return;
+  var p = playerById(G, seatId); if(!p || !p.alive) return;
+  var opt = null;
+  slideOptions(G).forEach(function(o){ if(o.clickIdx===clickIdx) opt = o; });
+  if(!opt) return;
+  var er = Math.floor(G.emptyIdx/5), ec = G.emptyIdx%5;
+  var r = Math.floor(clickIdx/5), c = clickIdx%5;
+  var step = (r===er) ? (ec>c?1:-1) : (er>r?5:-5);
+  var moves = opt.segment.map(function(idx){
+    return {tileId:G.tiles[idx], from:idx, to:idx+step};
+  });
+  /* 由最靠近空格的開始搬，避免覆蓋 */
+  var segDesc = opt.segment.slice().reverse();
+  segDesc.forEach(function(idx){ G.tiles[idx+step] = G.tiles[idx]; });
+  G.tiles[clickIdx] = -1;
+  G.emptyIdx = clickIdx;
+  var s = G.cells[clickIdx].snacks.length;
+  G.stage = "resolve";
+  G.res = {seatId:seatId, revealedIdx:clickIdx, stepsLeft:s};
+  G.anim = {seq:++G.animSeq, moves:moves, revealedIdx:clickIdx, feedIdx:-1, feedColor:-1};
+  rememberAll(G, clickIdx, s);
+  if(s===0){
+    G.statusText = p.name+" 滑開垃圾，露出的怪獸嘴裡沒有點心，不用移動，直接餵它！";
+    log(G, p.name+" 滑動 "+opt.segment.length+" 片垃圾，露出怪獸：嘴裡沒有點心。");
+  } else {
+    G.statusText = p.name+" 露出的怪獸嘴裡已有 "+s+" 個點心，被打嗝嚇得沿窗格前進 "+s+" 格…";
+    log(G, p.name+" 滑動 "+opt.segment.length+" 片垃圾，露出怪獸：嘴裡已有 "+s+" 個點心，前進 "+s+" 格。");
+  }
+  broadcast();
+  var gen = G.gen;
+  resolveTimer = setTimeout(function(){
+    if(!host || host.gen!==gen) return;
+    stepMove();
+  }, 1150);
+}
+function stepMove(){
+  var G = host; if(!G || !G.res) return;
+  var p = playerById(G, G.res.seatId);
+  if(!p){ G.res = null; return; }
+  if(G.res.stepsLeft <= 0){ feedMonster(); return; }
+  G.res.stepsLeft--;
+  p.pos = (p.pos + 1) % TRACK;
+  G.lastMove = {seatId:p.seatId, pos:p.pos, seq:++G.moveSeq};
+  var gen = G.gen;
+  if(p.pos === PIT){
+    if(p.hasBone){
+      p.hasBone = false;
+      G.statusText = p.name+" 遇到看門狗 Pit，丟出骨頭吸引牠，繼續前進！";
+      log(G, p.name+" 遇到看門狗 Pit，用骨頭吸引牠（骨頭已用掉）。");
+      broadcast();
+      resolveTimer = setTimeout(function(){
+        if(!host || host.gen!==gen) return;
+        stepMove();
+      }, 950);
+    } else {
+      p.alive = false;
+      G.statusText = p.name+" 再次遇到看門狗 Pit，又沒有骨頭了，被趕出閣樓淘汰！";
+      log(G, p.name+" 第二次遇到看門狗 Pit、沒有骨頭，被趕出閣樓淘汰，這回合不餵食。");
+      broadcast();
+      resolveTimer = setTimeout(function(){
+        if(!host || host.gen!==gen) return;
+        G.res = null;
+        endTurn(p);
+      }, 1300);
+    }
+    return;
+  }
+  broadcast();
+  resolveTimer = setTimeout(function(){
+    if(!host || host.gen!==gen) return;
+    stepMove();
+  }, 430);
+}
+function feedMonster(){
+  var G = host; if(!G || !G.res) return;
+  var p = playerById(G, G.res.seatId);
+  var idx = G.res.revealedIdx;
+  G.cells[idx].snacks.push(p.colorIdx);
+  var s = G.cells[idx].snacks.length;
+  rememberAll(G, idx, s);
+  G.anim = {seq:++G.animSeq, moves:[], revealedIdx:idx, feedIdx:idx, feedColor:p.colorIdx};
+  G.statusText = p.name+" 在怪獸嘴裡畫了一個"+COLORS[p.colorIdx].name+"色點心（這隻現在有 "+s+" 個）。";
+  log(G, p.name+" 餵食怪獸，畫上"+COLORS[p.colorIdx].name+"色點心（共 "+s+" 個）。");
+  G.res = null;
+  broadcast();
+  var gen = G.gen;
+  resolveTimer = setTimeout(function(){
+    if(!host || host.gen!==gen) return;
+    endTurn(p);
+  }, 1000);
+}
+function endTurn(lastPlayer){
+  var G = host; if(!G) return;
+  var alive = G.players.filter(function(p){return p.alive;});
+  if(alive.length <= 1){
+    G.phase = "over"; G.stage = "slide";
+    G.winner = alive.length ? alive[0].seatId : null;
+    G.statusText = G.winner
+      ? alive[0].name+" 是最後留在閣樓的人，獲勝！"
+      : "所有人都離開了閣樓。";
+    log(G, G.winner ? alive[0].name+" 最後留在閣樓，獲勝！全部怪獸揭露。" : "遊戲結束。");
+    broadcast();
+    return;
+  }
+  var idx = seatIndex(G, lastPlayer.seatId);
+  var next = null;
+  for(var k=1;k<=G.players.length;k++){
+    var cand = G.players[(idx+k)%G.players.length];
+    if(cand.alive){ next = cand; break; }
+  }
+  G.turnSeatId = next.seatId;
+  G.turnCount++;
+  G.stage = "slide";
+  G.statusText = "輪到 "+next.name+" 滑動垃圾板塊。";
+  broadcast(); scheduleBot();
+}
+function hostHandleAction(seatId, action){
+  if(!host || !action) return;
+  if(action.kind === "slide") doSlide(seatId, action.cell|0);
+}
+function hostAbortToLobby(){
+  var G = host; if(!G) return;
+  clearTimers();
+  G.gen++;
+  G.players = humans(G);
+  G.players.forEach(function(p,i){
+    p.colorIdx = i%4; p.ready = false; p.pos = 0; p.hasBone = true; p.alive = true;
+  });
+  G.phase = "lobby"; G.cells = []; G.tiles = []; G.emptyIdx = -1;
+  G.turnSeatId = null; G.winner = null; G.stage = "slide";
+  G.anim = null; G.lastMove = null; G.res = null; G.memory = {};
+  G.statusText = "";
+  log(G, "房主中止對局，回到準備室。");
+  broadcast();
+}
+
+/* ================= 機器人 / 託管（不完美記憶） ================= */
+function botChooseSlide(G, p){
+  var opts = slideOptions(G);
+  var totalSnacks = 0;
+  G.cells.forEach(function(cl){ totalSnacks += cl.snacks.length; });
+  var avg = totalSnacks/25;
+  var mem = G.memory[p.seatId] || {};
+  var distToPit = (PIT - p.pos + TRACK) % TRACK;
+  if(distToPit === 0) distToPit = TRACK;
+  var scored = opts.map(function(o){
+    var known = mem[o.revealedIdx];
+    var est;
+    if(known){
+      var age = G.turnCount - known.t;
+      var forget = Math.min(0.55, age*0.045);
+      if(Math.random() < forget){
+        est = Math.max(0, known.s + (Math.random()<0.5?-1:1)*Math.ceil(Math.random()*2));
+      } else est = known.s;
+    } else {
+      est = avg + Math.random()*1.4;
+    }
+    var cost = est*2.2 + Math.random()*1.6;
+    if(est >= distToPit) cost += p.hasBone ? 7 : 100;
+    else if(est >= distToPit-2 && !p.hasBone) cost += 3;
+    if(est === 0) cost -= 1.5;
+    return {opt:o, cost:cost};
+  }).sort(function(a,b){return a.cost-b.cost;});
+  if(Math.random() < 0.12) return opts[Math.floor(Math.random()*opts.length)].clickIdx;
+  return scored[0].opt.clickIdx;
+}
+function botAct(seatId){
+  var G = host; if(!G || G.phase!=="play" || G.stage!=="slide") return;
+  if(G.turnSeatId !== seatId) return;
+  var p = playerById(G, seatId); if(!p || !p.alive) return;
+  doSlide(seatId, botChooseSlide(G, p));
+}
+function scheduleBot(){
+  if(botTimer){ clearTimeout(botTimer); botTimer = null; }
+  var G = host; if(!G || G.phase!=="play" || G.stage!=="slide") return;
+  var seatId = G.turnSeatId;
+  var p = playerById(G, seatId);
+  if(!p || !p.alive) return;
+  if(p.isBot){
+    botTimer = setTimeout(function(){ botAct(seatId); }, 850 + Math.random()*750);
+  } else if(!p.connected){
+    /* 斷線託管：給 4 秒重連緩衝，之後機器人代打 */
+    botTimer = setTimeout(function(){
+      var q = host && playerById(host, seatId);
+      if(q && !q.connected) botAct(seatId);
+    }, 4000);
+  }
+}
+
+/* ================= 視圖（覆蓋的怪獸與點心不外送）與廣播 ================= */
+function viewFor(seatId){
+  var G = host;
+  return {
+    phase: G.phase, settings: G.settings, stage: G.stage,
+    turnSeatId: G.turnSeatId, countdown: G.countdown, winner: G.winner,
+    emptyIdx: G.emptyIdx, statusText: G.statusText, turnCount: G.turnCount,
+    anim: G.anim, lastMove: G.lastMove,
+    cells: G.cells.map(function(cl, i){
+      if(G.phase==="over" || i===G.emptyIdx)
+        return {open:true, seed:cl.seed, snacks:cl.snacks.slice()};
+      return {open:false, tile:G.tiles[i]};
+    }),
+    players: G.players.map(function(p){
+      return { seatId:p.seatId, name:p.name, isBot:p.isBot,
+        connected:p.connected, ready:p.ready, colorIdx:p.colorIdx,
+        pos:p.pos, hasBone:p.hasBone, alive:p.alive };
+    }),
+    log: G.log.slice(0, 40)
+  };
+}
+function broadcast(){
+  if(!host) return;
+  client.view = viewFor(client.mySeatId);
+  Object.keys(client.conns).forEach(function(seatId){
+    var conn = client.conns[seatId];
+    if(conn && conn.open){
+      try{ conn.send({t:"state", view: viewFor(seatId)}); }catch(e){}
+    }
+  });
+  render();
+}
+
+/* ================= 客人加入 ================= */
+function guestJoin(name, code){
+  client.mode = "guest"; client.myName = name; client.code = code;
+  client.error = ""; client.joining = true;
+  render();
+  if(typeof Peer === "undefined"){
+    client.error = "連線元件載入失敗，請檢查網路後重新整理。";
+    client.joining = false; render(); return;
+  }
+  var peer = new Peer();
+  client.peer = peer;
+  var settled = false;
+  var timeout = setTimeout(function(){
+    if(!settled){
+      client.error = "連不上房間，請確認房間碼正確、房主頁面有開著。";
+      client.joining = false; render();
+    }
+  }, 12000);
+  peer.on("open", function(){
+    var conn = peer.connect(PEER_PREFIX + code.toLowerCase(), {reliable:true});
+    client.hostConn = conn;
+    conn.on("open", function(){
+      conn.send({t:"join", name: name});
+    });
+    conn.on("data", function(data){
+      if(!data) return;
+      if(data.t === "joined"){
+        settled = true; clearTimeout(timeout);
+        client.mySeatId = data.seatId; client.joining = false;
+        render();
+      } else if(data.t === "reject"){
+        settled = true; clearTimeout(timeout);
+        client.error = data.reason || "無法加入房間。";
+        client.joining = false; client.mode = null;
+        try{ peer.destroy(); }catch(e){}
+        render();
+      } else if(data.t === "state"){
+        client.view = data.view;
+        render();
+      }
+    });
+    conn.on("close", function(){
+      if(client.mode === "guest"){
+        client.error = "與房主的連線已中斷（房主可能關閉了頁面）。";
+        render();
+      }
+    });
+  });
+  peer.on("error", function(err){
+    if(!settled){
+      settled = true; clearTimeout(timeout);
+      client.error = (err && err.type === "peer-unavailable")
+        ? "找不到這個房間，請確認房間碼正確、房主頁面有開著。"
+        : "連線發生問題（"+(err&&err.type||"未知")+"），請再試一次。";
+      client.joining = false; client.mode = null;
+      render();
+    }
+  });
+}
+function sendAction(action){
+  if(client.mode === "guest"){
+    if(client.hostConn && client.hostConn.open)
+      client.hostConn.send({t:"act", action: action});
+  } else if(host){
+    hostHandleAction(client.mySeatId, action);
+  }
+}
+function sendReady(ready){
+  if(client.mode === "guest"){
+    if(client.hostConn && client.hostConn.open)
+      client.hostConn.send({t:"ready", ready: ready});
+  } else {
+    hostSetReady(client.mySeatId, ready);
+  }
+}
+function leaveRoom(){
+  closeConfirm();
+  if(client.mode === "guest" && client.hostConn && client.hostConn.open){
+    try{ client.hostConn.send({t:"leave"}); }catch(e){}
+  }
+  if(client.peer){ try{ client.peer.destroy(); }catch(e){} }
+  clearTimers();
+  if(host) host.gen++;
+  host = null;
+  client.mode = null; client.view = null; client.mySeatId = null;
+  client.conns = {}; client.hostConn = null; client.peer = null;
+  client.code = ""; client.error = "";
+  render();
+}
+function quickSolo(name, playerCount){
+  var pc = Math.max(2, Math.min(4, playerCount|0 || 4));
+  client.mode = "solo"; client.myName = name; client.code = ""; client.error = "";
+  client.homePlayerCount = pc;
+  host = newHostState({playerCount:pc, botCount:pc-1});
+  var me = makePlayer("s1", name, false);
+  me.ready = true;
+  host.players.push(me);
+  client.mySeatId = "s1";
+  log(host, "快速單人測試：你＋"+(pc-1)+" 位機器人（共 "+pc+" 人）。");
+  startGame();
+}
+
+/* ================= 畫面 ================= */
+var app = document.getElementById("app");
+function me(view){
+  if(!view) return null;
+  for(var i=0;i<view.players.length;i++)
+    if(view.players[i].seatId===client.mySeatId) return view.players[i];
+  return null;
+}
+function pName(view, seatId){
+  for(var i=0;i<view.players.length;i++)
+    if(view.players[i].seatId===seatId) return view.players[i].name;
+  return "?";
+}
+function isMyTurn(view){ return view && view.turnSeatId === client.mySeatId; }
+
+var lastPhaseKey = null;
+function render(){
+  var key = client.view ? client.mode+":"+client.view.phase
+          : (client.mode ? client.mode+":waiting" : "home");
+  if(lastPhaseKey !== null && key !== lastPhaseKey){
+    try{ window.scrollTo(0,0); }catch(e){}
+  }
+  lastPhaseKey = key;
+  if(!client.mode || !client.view && client.mode !== "guest" && !host){
+    renderHome(); return;
+  }
+  if(client.mode === "guest" && !client.view){
+    app.innerHTML = '<div class="banner"><h1>貪吃的怪獸</h1><p>'+
+      (client.joining ? "正在加入房間 "+esc(client.code)+" …" : "連線中…")+
+      '</p></div>' + errHtml() +
+      '<div class="card" style="text-align:center"><button class="btn" onclick="leaveRoom()">返回首頁</button></div>';
+    return;
+  }
+  var view = client.view;
+  if(!view){ renderHome(); return; }
+  if(view.phase === "lobby") renderLobby(view);
+  else renderGame(view);
+}
+function errHtml(){
+  return client.error ? '<div class="err">'+esc(client.error)+'</div>' : "";
+}
+function rulesHtml(){
+  return '<div class="card"><details class="rules"><summary>遊戲規則</summary><ul>'+
+  '<li><b>人數與目標：</b>2～4 人，約 15 分鐘。大家一起探險閣樓，滑開垃圾餵怪獸；被看門狗趕出去的人淘汰，<b>最後一位留在閣樓的玩家獲勝</b>。</li>'+
+  '<li><b>設置：</b>閣樓版圖 5×5 共 25 格，每格底下躲著一隻怪獸；24 片垃圾板塊蓋住其中 24 格，恰有 1 格露出。每位玩家有 1 個角色（紅／藍／綠／黃）、同色鉛筆與 1 片骨頭，角色從閣樓入口（起點）出發。起始玩家隨機決定，順時針輪流，淘汰者跳過。</li>'+
+  '<li><b>1. 滑動垃圾：</b>只能沿露出空格所在的同一橫列或直行，把相鄰的 1～4 片垃圾板塊整段朝空格方向滑動（不可分段、不可斜滑）。滑動後原空格被蓋住，整段另一端露出 1 隻怪獸。被蓋住的怪獸和點心看不到，只能靠記憶！</li>'+
+  '<li><b>2. 移動角色：</b>露出的怪獸嘴裡已有 s 個點心時，角色沿閣樓外圍窗格跑道順時針前進 s 格（s＝0 不移動）。跑道共 24 格，起始格前一格是奶奶的看門狗 Pit。移動途中或停下時經過／停在 Pit：第一次交出骨頭吸引牠、繼續移動；第二次遇到（已無骨頭）立即被趕出閣樓淘汰，該回合不再餵食。</li>'+
+  '<li><b>3. 餵食怪獸：</b>不論怪獸嘴裡原有幾個點心，都必須在牠嘴裡畫 1 個自己顏色的點心（點／勾／圈），該格點心 +1，然後換下一位。</li>'+
+  '<li><b>遊戲結束：</b>只剩 1 名玩家在閣樓裡時，該玩家獲勝；結束時揭露全部怪獸與點心，看看有沒有怪獸從頭到尾沒被餵到。</li>'+
+  '<li><b>本網頁實作說明：</b>跑道共 24 格窗格、Pit 在起點前一格；移動步數以點心總數計；點心無上限；2 人局無特殊調整。點亮起的垃圾板塊即可滑動（點哪片就露出哪格）。機器人會記住看過的點心數但記憶不完美，也會避開會遇到 Pit 的格子。斷線玩家由機器人託管，用同一個名字重新加入可接回座位。房主對局期間要保持頁面開啟。</li>'+
+  '</ul></details></div>';
+}
+function renderHome(){
+  var name = esc(client.myName || "");
+  var homePc = Math.max(2, Math.min(4, client.homePlayerCount|0 || 4));
+  app.innerHTML =
+  '<div class="banner"><h1>貪吃的怪獸</h1>'+
+  '<p>滑開閣樓的垃圾、餵飽躲在底下的怪獸——但小心，點心越多的怪獸打嗝越響，會把你嚇得沿窗格狂奔，門口還有看門狗 Pit 等著。最後留在閣樓的人獲勝！2～4 人多人連線，朋友不用帳號，輸入房間碼就能加入。</p>'+
+  bannerEyesSvg()+'</div>'+
+  errHtml() +
+  '<div class="home-grid">'+
+    '<div class="card"><h2>開房間／單人測試</h2>'+
+    '<label class="fld" for="hostNameInput">你的名字</label>'+
+    '<input type="text" id="hostNameInput" maxlength="12" placeholder="例如：阿銘" value="'+name+'">'+
+    '<label class="fld">玩家人數</label><div class="seg" id="pcSeg">'+
+      [2,3,4].map(function(n){
+        return '<button type="button" data-pc="'+n+'" class="'+(n===homePc?"on":"")+'" onclick="pickSeg(this,\'pcSeg\')">'+n+' 人</button>';
+      }).join("")+'</div>'+
+    '<button class="btn primary home-btn" onclick="uiCreate()">建立公開房間（進準備室）</button>'+
+    '<button class="btn home-btn" id="soloBtn" onclick="uiSolo()">快速單人測試（你＋'+(homePc-1)+' 位機器人，直接開始）</button>'+
+    '<p class="note">公開房間建立後先進準備室：你設定人數與機器人補位，大家都按「準備」後自動倒數 3 秒開始，不能跳過。<span id="soloNote">快速單人測試會用上方選的 '+homePc+' 人：你 1 人、不足的 '+(homePc-1)+' 位全部由機器人補位，直接開始、不需準備。</span>房間由你的裝置主持，對局時請保持頁面開啟；把頁面連結和房間碼傳給朋友即可。</p></div>'+
+    '<div class="card"><h2>加入朋友的房間</h2>'+
+    '<label class="fld" for="guestNameInput">你的名字</label>'+
+    '<input type="text" id="guestNameInput" maxlength="12" placeholder="例如：阿珍" value="'+name+'">'+
+    '<label class="fld" for="codeInput">房間碼</label>'+
+    '<input type="text" id="codeInput" class="code-input" maxlength="4" placeholder="4 碼英數字" autocomplete="off">'+
+    '<button class="btn primary home-btn" onclick="uiJoin()">加入房間（進準備室）</button>'+
+    '<p class="note">不用註冊帳號。加入後先看房主設定，再按大大的「準備」按鈕；全員準備後自動倒數開始。斷線時用同一個名字重新加入同一房間碼，會回到原本座位。</p></div>'+
+  '</div>' + rulesHtml();
+}
+function pickSeg(btn, segId){
+  var seg = document.getElementById(segId);
+  Array.prototype.forEach.call(seg.children, function(b){ b.classList.remove("on"); });
+  btn.classList.add("on");
+  if(segId === "pcSeg"){
+    client.homePlayerCount = parseInt(btn.getAttribute("data-pc"),10) || 4;
+    updateSoloLabel(client.homePlayerCount);
+  }
+}
+function updateSoloLabel(pc){
+  pc = Math.max(2, Math.min(4, pc|0 || 4));
+  var btn = document.getElementById("soloBtn");
+  if(btn) btn.textContent = "快速單人測試（你＋"+(pc-1)+" 位機器人，直接開始）";
+  var note = document.getElementById("soloNote");
+  if(note) note.textContent = "快速單人測試會用上方選的 "+pc+" 人：你 1 人、不足的 "+(pc-1)+" 位全部由機器人補位，直接開始、不需準備。";
+}
+function segVal(segId, attr, dflt){
+  var seg = document.getElementById(segId);
+  if(!seg) return dflt;
+  for(var i=0;i<seg.children.length;i++)
+    if(seg.children[i].classList.contains("on"))
+      return parseInt(seg.children[i].getAttribute(attr),10);
+  return dflt;
+}
+function readName(inputId){
+  var el = document.getElementById(inputId);
+  var name = el ? el.value.trim().slice(0,12) : "";
+  if(!name){ client.error = "請先輸入你的名字。"; render(); return null; }
+  client.error = "";
+  client.myName = name;
+  return name;
+}
+function uiCreate(){
+  var name = readName("hostNameInput"); if(!name) return;
+  var pc = segVal("pcSeg","data-pc",4);
+  client.homePlayerCount = pc;
+  hostCreateRoom(name, {playerCount:pc, botCount:0});
+  broadcast();
+}
+function uiJoin(){
+  var name = readName("guestNameInput"); if(!name) return;
+  var el = document.getElementById("codeInput");
+  var code = el ? el.value.trim().toUpperCase() : "";
+  if(code.length !== 4){ client.error = "請輸入 4 碼房間碼。"; render(); return; }
+  guestJoin(name, code);
+}
+function uiSolo(){
+  var name = readName("hostNameInput"); if(!name) return;
+  quickSolo(name, segVal("pcSeg","data-pc",client.homePlayerCount||4));
+}
+
+/* ================= 準備室 ================= */
+function playersHtml(view, lobby){
+  return view.players.map(function(p){
+    var badges = "";
+    if(p.seatId === view.players[0].seatId && client.mode !== "solo") badges += '<span class="badge">房主</span>';
+    if(p.seatId === client.mySeatId) badges += '<span class="badge">你</span>';
+    if(p.isBot) badges += '<span class="badge">機器人</span>';
+    if(lobby && !p.isBot)
+      badges += p.ready ? '<span class="badge ready">已準備</span>'
+                        : '<span class="badge">未準備</span>';
+    if(!lobby && !p.alive) badges += '<span class="badge outb">已淘汰</span>';
+    if(!lobby && view.phase==="play" && view.turnSeatId===p.seatId && p.alive)
+      badges += '<span class="badge ready">行動中</span>';
+    var meta;
+    if(lobby){
+      meta = p.isBot ? "機器人自動準備"
+        : (p.connected ? '<span class="dot-on"></span>連線中' : '<span class="dot-off"></span>斷線');
+      meta += " · "+COLORS[p.colorIdx].name+"色角色";
+    } else {
+      var status = p.isBot ? "機器人"
+        : (p.connected ? '<span class="dot-on"></span>連線中'
+                       : '<span class="dot-off"></span>斷線託管中');
+      var bone = p.hasBone ? boneSvg(20)+" 骨頭還在" : "骨頭已用掉";
+      var where = !p.alive ? "已離開閣樓"
+        : (p.pos===0 ? "在起點" : p.pos===PIT ? "停在看門狗 Pit 旁" : "窗格第 "+p.pos+" 格");
+      meta = status+" · "+COLORS[p.colorIdx].name+"色 · "+bone+" · "+where;
+    }
+    return '<div class="player'+(p.seatId===client.mySeatId?" me":"")+
+      (!lobby && view.turnSeatId===p.seatId && p.alive ? " turn":"")+
+      (!lobby && !p.alive ? " out":"")+'">'+
+      '<span class="pdot" style="background:'+COLORS[p.colorIdx].hex+'">'+
+        esc(p.name.slice(0,1))+'</span>'+
+      '<div class="grow"><span class="pname">'+esc(p.name)+'</span>'+badges+
+      '<div class="pmeta">'+meta+'</div></div></div>';
+  }).join("");
+}
+function renderLobby(view){
+  var isHost = client.mode === "host";
+  var myP = me(view);
+  var humanCount = view.players.filter(function(p){return !p.isBot;}).length;
+  var slots = view.settings.playerCount - view.settings.botCount;
+  var readyCount = view.players.filter(function(p){return !p.isBot && p.ready && p.connected;}).length;
+  var emptySeats = "";
+  for(var i=humanCount;i<slots;i++)
+    emptySeats += '<div class="player seat-empty"><span class="pdot" style="background:#9e9e9e">?</span>'+
+      '<div class="grow"><span class="pname">等待玩家加入…</span>'+
+      '<div class="pmeta">把房間碼給朋友</div></div></div>';
+  for(var b=0;b<view.settings.botCount;b++)
+    emptySeats += '<div class="player seat-empty"><span class="pdot" style="background:#9e9e9e">機</span>'+
+      '<div class="grow"><span class="pname">機器人補位</span>'+
+      '<div class="pmeta">開局時自動加入</div></div></div>';
+
+  var settingsHtml;
+  if(isHost){
+    settingsHtml =
+    '<label class="fld">玩家人數</label><div class="seg">'+
+      [2,3,4].map(function(n){
+        return '<button type="button" class="'+(view.settings.playerCount===n?"on":"")+
+          '" onclick="uiSettings('+n+','+view.settings.botCount+')">'+n+' 人</button>';
+      }).join("")+'</div>'+
+    '<label class="fld">機器人補位</label><div class="seg">'+
+      [0,1,2,3].filter(function(n){return n<view.settings.playerCount;}).map(function(n){
+        return '<button type="button" class="'+(view.settings.botCount===n?"on":"")+
+          '" onclick="uiSettings('+view.settings.playerCount+','+n+')">'+n+' 位</button>';
+      }).join("")+'</div>'+
+    '<p class="muted small">真人座位 '+slots+' 位。改設定會重置全員準備。</p>';
+  } else {
+    settingsHtml = '<p>玩家人數 <b>'+view.settings.playerCount+' 人</b> · 機器人補位 <b>'+
+      view.settings.botCount+' 位</b> · 真人座位 <b>'+slots+' 位</b></p>'+
+      '<p class="muted small">設定由房主調整。</p>';
+  }
+
+  var readyBtn = "";
+  if(view.countdown !== null && view.countdown !== undefined){
+    readyBtn = '<div class="countdown">全員準備完成，'+view.countdown+' 秒後開始…</div>'+
+      '<p class="muted small">取消準備即可停下倒數。</p>';
+  }
+  if(myP){
+    readyBtn += myP.ready
+      ? '<button class="btn big" onclick="sendReady(false)">取消準備</button>'
+      : '<button class="btn primary big" onclick="sendReady(true)">準備</button>';
+  }
+
+  var abortNotice = (view.log && view.log[0] && view.log[0].indexOf("中止對局") >= 0)
+    ? '<div class="notice">房主已中止對局，大家回到準備室。重新按「準備」即可再開一局。</div>' : "";
+  app.innerHTML =
+  '<div class="actionbar"><div class="roomline">房間碼 <span class="roomcode">'+
+    esc(client.code)+'</span><span>把房間碼給朋友，輸入就能加入，不用帳號</span></div>'+
+    '<div class="phase">準備室</div>'+
+    '<div class="instr">已準備 '+readyCount+'／'+slots+' 位真人'+
+    (humanCount<slots ? '，還差 '+(slots-humanCount)+' 位玩家加入' : '')+
+    '。座位滿了且全員按準備，才會倒數開始。</div></div>'+
+  abortNotice + errHtml() +
+  '<div class="card"><h2><span class="step-tag">第一步</span>設定</h2>'+settingsHtml+'</div>'+
+  '<div class="card"><h2><span class="step-tag">第二步</span>準備</h2>'+
+    playersHtml(view,true)+emptySeats+
+    '<div style="text-align:center;margin-top:16px">'+readyBtn+'</div></div>'+
+  '<div class="card"><div class="row"><button class="btn danger" onclick="uiLeave()">'+
+    (isHost ? "關閉房間" : "離開房間")+'</button></div></div>'+
+  rulesHtml();
+}
+function uiSettings(pc, bc){ hostUpdateSettings(pc, bc); }
+
+/* ================= 對局畫面 ================= */
+function actionBarHtml(view){
+  var instr = "", controls = "";
+  if(view.phase === "over"){
+    instr = esc(view.statusText || "遊戲結束。");
+    controls = (client.mode==="host" || client.mode==="solo")
+      ? '<button class="btn primary big" onclick="uiRematch()">再來一局（回準備室）</button>'
+      : '<span class="muted">等房主決定是否再來一局。</span>';
+  } else if(view.stage === "slide" && isMyTurn(view)){
+    var myP = me(view);
+    instr = "輪到你：點與空格同一橫列或直行、<b>亮起的垃圾板塊</b>整段滑動，露出底下的怪獸。"+
+      "記住點心多的怪獸在哪，避開會讓你衝向看門狗 Pit 的格子！"+
+      (myP && !myP.hasBone ? " <b>你已經沒有骨頭了，再遇到 Pit 就會被淘汰。</b>" : "");
+  } else {
+    instr = esc(view.statusText || "");
+  }
+  var roomline = client.mode === "solo"
+    ? '<div class="roomline"><span>快速單人測試 · 你＋'+view.settings.botCount+
+      ' 位機器人（共 '+view.settings.playerCount+' 人）</span></div>'
+    : '<div class="roomline">房間碼 <span class="roomcode">'+esc(client.code)+'</span>'+
+      '<span>'+(client.mode==="host" ? "你是房主，保持頁面開啟" : "房主主持中")+'</span></div>';
+  var title = view.phase === "over" ? "遊戲結束"
+    : "第 "+(view.turnCount+1)+" 手 · "+(isMyTurn(view) && view.stage==="slide"
+        ? "你的回合" : esc(pName(view, view.turnSeatId))+" 的回合");
+  return '<div class="actionbar">'+roomline+
+    '<div class="phase">'+title+'</div>'+
+    '<div class="instr">'+instr+'</div>'+
+    (controls ? '<div class="controls">'+controls+'</div>' : '')+
+    '</div>';
+}
+function clickableSet(view){
+  var set = {};
+  if(view.phase!=="play" || view.stage!=="slide" || !isMyTurn(view)) return set;
+  var er = Math.floor(view.emptyIdx/5), ec = view.emptyIdx%5;
+  for(var i=0;i<25;i++){
+    if(i===view.emptyIdx) continue;
+    if(Math.floor(i/5)===er || i%5===ec) set[i] = true;
+  }
+  return set;
+}
+function arrowFor(view, idx){
+  var er = Math.floor(view.emptyIdx/5), ec = view.emptyIdx%5;
+  var r = Math.floor(idx/5), c = idx%5;
+  if(r===er) return ec>c ? "→" : "←";
+  return er>r ? "↓" : "↑";
+}
+function boardHtml(view, freshAnim, freshMove){
+  var click = clickableSet(view);
+  var html = '<div class="attic-wrap" id="atticWrap">';
+  /* 外圍跑道 24 格窗格 */
+  for(var pos=0; pos<TRACK; pos++){
+    var xy = TRACK_XY[pos];
+    var cls = "window" + (pos===0 ? " start" : pos===PIT ? " pit" : "");
+    var art = pos===0 ? '<div class="cell-art">'+doorSvg()+'</div><div class="cell-label">起點</div>'
+      : pos===PIT ? '<div class="cell-art">'+dogSvg()+'</div><div class="cell-label">Pit</div>' : "";
+    var here = view.players.filter(function(p){return p.alive && p.pos===pos;});
+    var tokens = here.map(function(p){
+      var pop = freshMove && view.lastMove && view.lastMove.seatId===p.seatId;
+      return '<span class="token'+(here.length===1?" solo":"")+(pop?" step-pop":"")+
+        '" style="background:'+COLORS[p.colorIdx].hex+'" title="'+esc(p.name)+'">'+
+        esc(p.name.slice(0,1))+'</span>';
+    }).join("");
+    html += '<div class="track-cell" style="left:'+(xy[1]*100/7)+'%;top:'+(xy[0]*100/7)+'%">'+
+      '<div class="'+cls+'">'+art+
+      (tokens ? '<div class="tokens">'+tokens+'</div>' : '')+
+      '</div></div>';
+  }
+  /* 閣樓 5×5 */
+  html += '<div class="attic" id="atticGrid">';
+  view.cells.forEach(function(cell, idx){
+    html += '<div class="cell">';
+    if(cell.open){
+      var revealed = freshAnim && view.anim && view.anim.revealedIdx===idx && view.anim.feedIdx<0;
+      var snacks = cell.snacks.map(function(ci, si){
+        var pop = freshAnim && view.anim && view.anim.feedIdx===idx &&
+          si===cell.snacks.length-1;
+        return '<span class="snack'+(pop?" feed-pop":"")+'" style="color:'+
+          COLORS[ci].hex+'">'+COLORS[ci].snack+'</span>';
+      }).join("");
+      html += '<div class="monster'+(revealed?" just-revealed":"")+'">'+monsterSvg(cell.seed)+
+        '<div class="mouth-snacks">'+snacks+'</div>'+
+        (cell.snacks.length ? '<span class="snack-count">點心 ×'+cell.snacks.length+'</span>' : '')+
+        '</div>';
+    } else if(click[idx]){
+      html += '<button type="button" class="tile clickable" data-tile="'+cell.tile+
+        '" data-cell="'+idx+'" aria-label="滑動這片垃圾板塊" '+
+        'onclick="uiSlide('+idx+')" onmouseover="uiHoverSeg('+idx+')" onmouseout="uiHoverSeg(-1)">'+
+        junkIcon(cell.tile)+'<span class="arrow">'+arrowFor(view, idx)+'</span></button>';
+    } else {
+      html += '<div class="tile" data-tile="'+cell.tile+'" data-cell="'+idx+'">'+
+        junkIcon(cell.tile)+'</div>';
+    }
+    html += '</div>';
+  });
+  html += '</div></div>';
+  html += '<div class="board-legend"><span>窗格跑道：順時針前進</span>'+
+    '<span>起點在左下角</span><span>看門狗 Pit 在起點前一格</span>'+
+    '<span>怪獸嘴裡的符號＝各色點心</span></div>';
+  return html;
+}
+function renderGame(view){
+  var freshAnim = !!(view.anim && view.anim.seq !== client.seenAnimSeq);
+  var freshMove = !!(view.lastMove && view.lastMove.seq !== client.seenMoveSeq);
+  var winnerBanner = "";
+  if(view.phase === "over" && view.winner){
+    winnerBanner = '<div class="card winner-banner"><div class="big">'+
+      esc(pName(view, view.winner))+' 獲勝！</div>'+
+      '<p class="muted">最後留在閣樓的人。下方已揭露全部怪獸與點心，看看有沒有怪獸沒被餵到。</p></div>';
+  }
+  app.innerHTML =
+    actionBarHtml(view) + errHtml() + winnerBanner +
+    '<div class="card"><h2>閣樓</h2>'+boardHtml(view, freshAnim, freshMove)+'</div>'+
+    '<div class="card"><h2>玩家</h2>'+playersHtml(view,false)+'</div>'+
+    '<div class="card"><h2>對局紀錄</h2><div class="log">'+
+      view.log.map(function(l){return '<div>'+esc(l)+'</div>';}).join("")+
+    '</div></div>'+
+    '<div class="card"><div class="row">'+
+      ((client.mode==="host"||client.mode==="solo") && view.phase!=="over"
+        ? '<button class="btn danger" onclick="uiAbort()">中止對局</button>' : '')+
+      '<button class="btn" onclick="uiLeave()">離開房間</button>'+
+    '</div></div>'+
+    rulesHtml();
+  if(freshAnim){
+    client.seenAnimSeq = view.anim.seq;
+    flipTiles(view.anim);
+  }
+  if(freshMove) client.seenMoveSeq = view.lastMove.seq;
+}
+function flipTiles(anim){
+  if(!anim.moves || !anim.moves.length) return;
+  var grid = document.getElementById("atticGrid");
+  if(!grid) return;
+  var cellW = grid.clientWidth/5, cellH = grid.clientHeight/5;
+  var els = [];
+  anim.moves.forEach(function(m){
+    var el = grid.querySelector('[data-tile="'+m.tileId+'"]');
+    if(!el) return;
+    var dx = ((m.from%5)-(m.to%5))*cellW;
+    var dy = (Math.floor(m.from/5)-Math.floor(m.to/5))*cellH;
+    el.style.transition = "none";
+    el.style.transform = "translate("+dx+"px,"+dy+"px)";
+    el.style.zIndex = "6";
+    els.push(el);
+  });
+  if(!els.length) return;
+  void grid.offsetWidth; /* 強制 reflow */
+  els.forEach(function(el){
+    el.style.transition = "transform .48s cubic-bezier(.3,.7,.3,1)";
+    el.style.transform = "translate(0,0)";
+  });
+  setTimeout(function(){
+    els.forEach(function(el){
+      el.style.transition = ""; el.style.transform = ""; el.style.zIndex = "";
+    });
+  }, 560);
+}
+function uiSlide(idx){
+  uiHoverSeg(-1);
+  sendAction({kind:"slide", cell:idx});
+}
+function uiHoverSeg(idx){
+  var grid = document.getElementById("atticGrid");
+  if(!grid || !client.view) return;
+  Array.prototype.forEach.call(grid.querySelectorAll(".tile.seg-hover"), function(el){
+    el.classList.remove("seg-hover");
+  });
+  if(idx < 0) return;
+  var empty = client.view.emptyIdx;
+  var er = Math.floor(empty/5), ec = empty%5;
+  var r = Math.floor(idx/5), c = idx%5;
+  var step = (r===er) ? (ec>c?1:-1) : (er>r?5:-5);
+  for(var j=idx;j!==empty;j+=step){
+    var el = grid.querySelector('[data-cell="'+j+'"]');
+    if(el) el.classList.add("seg-hover");
+  }
+}
+var pendingConfirm = null;
+function askConfirm(kind){
+  pendingConfirm = kind;
+  var phase = client.view ? client.view.phase : "";
+  var title, text, okText, cancelText = "取消，留在對局";
+  if(kind === "abort" && client.mode === "solo"){
+    title = "中止這局單人測試？";
+    text = "確定要中止對局嗎？中止後會停止機器人、結束這局並回到首頁，進度不會保留。";
+    okText = "中止並回首頁";
+  } else if(kind === "abort"){
+    title = "中止對局？";
+    text = "確定要中止對局嗎？所有玩家會一起回到準備室，重新準備後可再開一局。";
+    okText = "中止對局";
+  } else if(client.mode === "solo"){
+    title = "離開這局單人測試？";
+    text = "確定要離開嗎？離開後會結束這局並回到首頁，進度不會保留。";
+    okText = "離開並回首頁";
+  } else if(client.mode === "host"){
+    title = phase === "lobby" ? "關閉房間？" : "離開房間？";
+    text = "你是房主，離開後房間會關閉，其他玩家的連線也會中斷。";
+    okText = phase === "lobby" ? "關閉房間" : "離開房間";
+    if(phase === "lobby") cancelText = "取消，留在準備室";
+  } else {
+    title = "離開房間？";
+    text = phase === "lobby"
+      ? "確定要離開準備室嗎？你的座位會被移除。"
+      : "確定要離開對局嗎？你的座位會由機器人託管，之後可用同一個名字重新加入接回。";
+    okText = "離開房間";
+    if(phase === "lobby") cancelText = "取消，留在準備室";
+  }
+  document.getElementById("confirmTitle").textContent = title;
+  document.getElementById("confirmText").textContent = text;
+  document.getElementById("confirmOk").textContent = okText;
+  document.getElementById("confirmCancel").textContent = cancelText;
+  document.getElementById("confirmOverlay").hidden = false;
+  try{ document.getElementById("confirmCancel").focus(); }catch(e){}
+}
+function closeConfirm(){
+  pendingConfirm = null;
+  var ov = document.getElementById("confirmOverlay");
+  if(ov) ov.hidden = true;
+}
+function uiConfirmCancel(){ closeConfirm(); }
+function uiConfirmOk(){
+  var kind = pendingConfirm;
+  closeConfirm();
+  if(kind === "abort"){
+    if(client.mode === "solo"){
+      leaveRoom();
+    } else if(client.mode === "host"){
+      hostAbortToLobby();
+    }
+  } else if(kind === "leave"){
+    leaveRoom();
+  }
+}
+function uiAbort(){ askConfirm("abort"); }
+function uiLeave(){ askConfirm("leave"); }
+document.getElementById("confirmOverlay").addEventListener("click", function(e){
+  if(e.target === this) closeConfirm();
+});
+document.addEventListener("keydown", function(e){
+  if(e.key === "Escape" && pendingConfirm) closeConfirm();
+});
+function uiRematch(){
+  if(client.mode === "solo"){
+    hostAbortToLobby();
+    host.players.forEach(function(p){ p.ready = true; });
+    var pc = Math.max(2, Math.min(4, host.settings.playerCount|0 || 4));
+    host.settings = {playerCount:pc, botCount:pc-1};
+    startGame();
+  } else {
+    hostAbortToLobby();
+  }
+}
+render();
+</script>
+</body>
+</html>
