@@ -225,6 +225,27 @@ var COLORS = [
   {name:"黃", hex:"#f9a825", snack:"●"}
 ];
 var BOT_NAMES = ["阿閣","小燈","木箱哥","灰塵妹"];
+/* 機器人難度四檔（全房共用，預設中等）；AI 只用公開揭露過的資訊，不讀未揭露的怪獸 */
+var BOT_LEVELS = [
+  {key:"easy",   name:"簡單", desc:"幾乎不記得揭露過的怪獸點心數，滑動多半隨機，也不太會避開看門狗 Pit。"},
+  {key:"medium", name:"中等", desc:"記得一部分揭露過的點心數（久了會忘），會避開明顯危險的格子。"},
+  {key:"hard",   name:"困難", desc:"記住大部分揭露過的位置，挑步數少、安全的格子餵食。"},
+  {key:"expert", name:"專家", desc:"完整記住所有公開揭露過的怪獸點心數，規劃最短安全路線並避開 Pit（只用公開資訊，不看未揭露的怪獸）。"}
+];
+function validBotLevel(k){
+  for(var i=0;i<BOT_LEVELS.length;i++) if(BOT_LEVELS[i].key===k) return k;
+  return "medium";
+}
+function botLevelName(k){
+  k = validBotLevel(k);
+  for(var i=0;i<BOT_LEVELS.length;i++) if(BOT_LEVELS[i].key===k) return BOT_LEVELS[i].name;
+  return "中等";
+}
+function botLevelDesc(k){
+  k = validBotLevel(k);
+  for(var i=0;i<BOT_LEVELS.length;i++) if(BOT_LEVELS[i].key===k) return BOT_LEVELS[i].desc;
+  return "";
+}
 var PEER_PREFIX = "tan-chi-guai-shou-";
 var TRACK = 24, PIT = 23; /* 起點 0，看門狗 Pit 在起點前一格（23） */
 
@@ -395,7 +416,7 @@ var client = {
   myName: "", code: "", peer: null, hostConn: null,
   conns: {},             /* host: seatId -> conn */
   mySeatId: null, view: null, error: "", joining: false,
-  homePlayerCount: 4, seenAnimSeq: 0, seenMoveSeq: 0
+  homePlayerCount: 4, homeBotLevel: "medium", seenAnimSeq: 0, seenMoveSeq: 0
 };
 var host = null;         /* 房主權威狀態（solo 時同樣使用） */
 var botTimer = null, countdownTimer = null, resolveTimer = null;
@@ -420,9 +441,11 @@ function clearTimers(){
 
 /* ================= 房主：建立房間狀態 ================= */
 function newHostState(settings){
+  settings = settings || {};
+  settings.botLevel = validBotLevel(settings.botLevel);
   return {
     phase: "lobby",            /* lobby | play | over */
-    settings: settings,        /* {playerCount, botCount} */
+    settings: settings,        /* {playerCount, botCount, botLevel} */
     players: [],               /* 含機器人座位（開局時補齊） */
     cells: [],                 /* 25 格 {seed, snacks:[colorIdx]} */
     tiles: [],                 /* 25 格 tileId，-1 = 露出空格 */
@@ -557,19 +580,21 @@ function hostSetReady(seatId, ready){
   if(!ready) stopCountdown();
   broadcast(); maybeStartCountdown();
 }
-function hostUpdateSettings(playerCount, botCount){
+function hostUpdateSettings(playerCount, botCount, botLevel){
   var G = host; if(!G || G.phase !== "lobby") return;
   playerCount = Math.max(2, Math.min(4, playerCount|0));
   botCount = Math.max(0, Math.min(playerCount-1, botCount|0));
+  botLevel = validBotLevel(botLevel || G.settings.botLevel);
   if(humans(G).length > playerCount - botCount){
     client.error = "目前已有 "+humans(G).length+" 位真人，真人座位不能少於這個數字。";
     render(); return;
   }
   client.error = "";
-  G.settings = {playerCount: playerCount, botCount: botCount};
+  G.settings = {playerCount: playerCount, botCount: botCount, botLevel: botLevel};
   G.players.forEach(function(p){ if(!p.isBot) p.ready = false; });
   stopCountdown();
-  log(G, "房主更新設定："+playerCount+" 人（機器人補位 "+botCount+"），全員準備已重置。");
+  log(G, "房主更新設定："+playerCount+" 人（機器人補位 "+botCount+
+    "、機器人難度「"+botLevelName(botLevel)+"」），全員準備已重置。");
   broadcast();
 }
 function lobbyReadyToStart(G){
@@ -798,34 +823,99 @@ function hostAbortToLobby(){
   broadcast();
 }
 
-/* ================= 機器人 / 託管（不完美記憶） ================= */
+/* ================= 機器人 / 託管（依難度調整記憶與決策） =================
+   只用公開資訊：G.memory 記錄的是「曾經公開揭露過」的格子與當時點心數
+   （每次揭露與餵食都是公開的，rememberAll 同步給所有人）。
+   從未揭露的格子不在記憶裡，AI 不讀 G.cells 的隱藏內容。
+   簡單：幾乎不記、滑動多隨機、幾乎不避 Pit。
+   中等：部分記憶（越久越容易記錯）、避開明顯危險。
+   困難：記住大部分、挑步數少且安全的格子。
+   專家：完整記憶所有公開揭露資訊，規劃最短安全路線、避開 Pit。 */
 function botChooseSlide(G, p){
+  var level = validBotLevel(G.settings && G.settings.botLevel);
   var opts = slideOptions(G);
-  var totalSnacks = 0;
-  G.cells.forEach(function(cl){ totalSnacks += cl.snacks.length; });
-  var avg = totalSnacks/25;
   var mem = G.memory[p.seatId] || {};
+  /* 公開可推算的平均：已揭露格子的點心總數 ÷ 25（餵食次數全程公開） */
+  var knownTotal = 0, knownCount = 0;
+  Object.keys(mem).forEach(function(k){ knownTotal += mem[k].s; knownCount++; });
+  var avg = knownTotal/25;
   var distToPit = (PIT - p.pos + TRACK) % TRACK;
   if(distToPit === 0) distToPit = TRACK;
+
+  if(level === "easy" && Math.random() < 0.55){
+    /* 簡單：過半時候完全隨機滑 */
+    return opts[Math.floor(Math.random()*opts.length)].clickIdx;
+  }
+
   var scored = opts.map(function(o){
     var known = mem[o.revealedIdx];
     var est;
-    if(known){
-      var age = G.turnCount - known.t;
-      var forget = Math.min(0.55, age*0.045);
-      if(Math.random() < forget){
-        est = Math.max(0, known.s + (Math.random()<0.5?-1:1)*Math.ceil(Math.random()*2));
-      } else est = known.s;
-    } else {
-      est = avg + Math.random()*1.4;
+    if(level === "easy"){
+      /* 幾乎不記：85% 把看過的也當沒看過，憑感覺猜 */
+      if(known && Math.random() >= 0.85) est = known.s;
+      else est = Math.max(0, avg + (Math.random()*3 - 1));
+    } else if(level === "medium"){
+      if(known){
+        var ageM = G.turnCount - known.t;
+        var forgetM = Math.min(0.55, ageM*0.045);
+        if(Math.random() < forgetM){
+          est = Math.max(0, known.s + (Math.random()<0.5?-1:1)*Math.ceil(Math.random()*2));
+        } else est = known.s;
+      } else {
+        est = avg + Math.random()*1.4;
+      }
+    } else if(level === "hard"){
+      if(known){
+        var ageH = G.turnCount - known.t;
+        var forgetH = Math.min(0.18, ageH*0.015);
+        est = (Math.random() < forgetH)
+          ? Math.max(0, known.s + (Math.random()<0.5?-1:1))
+          : known.s;
+      } else {
+        /* 從未揭露＝從未被餵過，點心只會很少；困難大致懂這點 */
+        est = 0.3 + Math.random()*0.4;
+      }
+    } else { /* expert：完整記憶，公開資訊推算不打折 */
+      /* 從未揭露的格子從未被餵食，點心必為 0（公開邏輯推得，非偷看） */
+      est = known ? known.s : 0;
     }
-    var cost = est*2.2 + Math.random()*1.6;
-    if(est >= distToPit) cost += p.hasBone ? 7 : 100;
-    else if(est >= distToPit-2 && !p.hasBone) cost += 3;
-    if(est === 0) cost -= 1.5;
+
+    var cost;
+    if(level === "easy"){
+      cost = est*0.8 + Math.random()*4;
+      if(est >= distToPit) cost += p.hasBone ? 0.5 : 3; /* 幾乎不避 Pit */
+    } else if(level === "medium"){
+      cost = est*2.2 + Math.random()*1.6;
+      if(est >= distToPit) cost += p.hasBone ? 7 : 100;
+      else if(est >= distToPit-2 && !p.hasBone) cost += 3;
+      if(est === 0) cost -= 1.5;
+    } else if(level === "hard"){
+      cost = est*2.6 + Math.random()*0.6;
+      if(est >= distToPit) cost += p.hasBone ? 10 : 200;
+      else if(!p.hasBone && distToPit - est <= 2) cost += (3-(distToPit-est))*2.5;
+      if(est === 0) cost -= 2;
+    } else { /* expert：最短安全路線規劃（確定性，不加隨機） */
+      cost = est*2.5;
+      if(est >= distToPit){
+        /* 會經過 Pit：有骨頭也要付出骨頭代價；沒骨頭＝淘汰，絕不選（除非全都如此） */
+        cost += p.hasBone ? 12 : 1000;
+      } else {
+        /* 落點離 Pit 太近，之後幾手容易被逼進危險區（沒骨頭時更貴） */
+        var distAfter = distToPit - est;
+        if(distAfter <= 3) cost += (4-distAfter) * (p.hasBone ? 0.8 : 2.2);
+      }
+      if(est === 0) cost -= 2;
+      /* 餵食會讓這格 +1：偏好餵本來就少的格子，別把高點心怪獸養得更危險 */
+      cost += est*0.15;
+    }
     return {opt:o, cost:cost};
   }).sort(function(a,b){return a.cost-b.cost;});
-  if(Math.random() < 0.12) return opts[Math.floor(Math.random()*opts.length)].clickIdx;
+
+  var randomPick = level === "easy" ? 0.25
+                 : level === "medium" ? 0.12
+                 : level === "hard" ? 0.03 : 0;
+  if(Math.random() < randomPick)
+    return opts[Math.floor(Math.random()*opts.length)].clickIdx;
   return scored[0].opt.clickIdx;
 }
 function botAct(seatId){
@@ -973,16 +1063,18 @@ function leaveRoom(){
   client.code = ""; client.error = "";
   render();
 }
-function quickSolo(name, playerCount){
+function quickSolo(name, playerCount, botLevel){
   var pc = Math.max(2, Math.min(4, playerCount|0 || 4));
+  botLevel = validBotLevel(botLevel || client.homeBotLevel);
   client.mode = "solo"; client.myName = name; client.code = ""; client.error = "";
-  client.homePlayerCount = pc;
-  host = newHostState({playerCount:pc, botCount:pc-1});
+  client.homePlayerCount = pc; client.homeBotLevel = botLevel;
+  host = newHostState({playerCount:pc, botCount:pc-1, botLevel:botLevel});
   var me = makePlayer("s1", name, false);
   me.ready = true;
   host.players.push(me);
   client.mySeatId = "s1";
-  log(host, "快速單人測試：你＋"+(pc-1)+" 位機器人（共 "+pc+" 人）。");
+  log(host, "快速單人測試：你＋"+(pc-1)+" 位機器人（共 "+pc+" 人，機器人難度「"+
+    botLevelName(botLevel)+"」）。");
   startGame();
 }
 
@@ -1035,7 +1127,7 @@ function rulesHtml(){
   '<li><b>2. 移動角色：</b>露出的怪獸嘴裡已有 s 個點心時，角色沿閣樓外圍窗格跑道順時針前進 s 格（s＝0 不移動）。跑道共 24 格，起始格前一格是奶奶的看門狗 Pit。移動途中或停下時經過／停在 Pit：第一次交出骨頭吸引牠、繼續移動；第二次遇到（已無骨頭）立即被趕出閣樓淘汰，該回合不再餵食。</li>'+
   '<li><b>3. 餵食怪獸：</b>不論怪獸嘴裡原有幾個點心，都必須在牠嘴裡畫 1 個自己顏色的點心（點／勾／圈），該格點心 +1，然後換下一位。</li>'+
   '<li><b>遊戲結束：</b>只剩 1 名玩家在閣樓裡時，該玩家獲勝；結束時揭露全部怪獸與點心，看看有沒有怪獸從頭到尾沒被餵到。</li>'+
-  '<li><b>本網頁實作說明：</b>跑道共 24 格窗格、Pit 在起點前一格；移動步數以點心總數計；點心無上限；2 人局無特殊調整。點亮起的垃圾板塊即可滑動（點哪片就露出哪格）。機器人會記住看過的點心數但記憶不完美，也會避開會遇到 Pit 的格子。斷線玩家由機器人託管，用同一個名字重新加入可接回座位。房主對局期間要保持頁面開啟。</li>'+
+  '<li><b>本網頁實作說明：</b>跑道共 24 格窗格、Pit 在起點前一格；移動步數以點心總數計；點心無上限；2 人局無特殊調整。點亮起的垃圾板塊即可滑動（點哪片就露出哪格）。機器人難度分簡單／中等／困難／專家四檔（預設中等，首頁與準備室可設定、全房共用）：簡單幾乎不記揭露過的怪獸、滑動多隨機；中等記得一部分、久了會忘；困難記住大部分並挑安全格子；專家完整記住所有公開揭露過的點心數，規劃最短安全路線避開 Pit。機器人只用公開揭露過的資訊，不會偷看未揭露的怪獸。斷線玩家由機器人託管（同難度），用同一個名字重新加入可接回座位。房主對局期間要保持頁面開啟。</li>'+
   '</ul></details></div>';
 }
 function renderHome(){
@@ -1054,6 +1146,15 @@ function renderHome(){
       [2,3,4].map(function(n){
         return '<button type="button" data-pc="'+n+'" class="'+(n===homePc?"on":"")+'" onclick="pickSeg(this,\'pcSeg\')">'+n+' 人</button>';
       }).join("")+'</div>'+
+    '<label class="fld">機器人難度</label><div class="seg" id="diffSeg">'+
+      BOT_LEVELS.map(function(d){
+        return '<button type="button" data-level="'+d.key+'" class="'+
+          (d.key===validBotLevel(client.homeBotLevel)?"on":"")+
+          '" onclick="pickSeg(this,\'diffSeg\')">'+d.name+'</button>';
+      }).join("")+'</div>'+
+    '<p class="note" id="diffNote" style="margin-top:8px">'+
+      esc(botLevelName(client.homeBotLevel))+'：'+esc(botLevelDesc(client.homeBotLevel))+
+      '（開房間與快速單人測試共用此設定，進準備室還可再改。）</p>'+
     '<button class="btn primary home-btn" onclick="uiCreate()">建立公開房間（進準備室）</button>'+
     '<button class="btn home-btn" id="soloBtn" onclick="uiSolo()">快速單人測試（你＋'+(homePc-1)+' 位機器人，直接開始）</button>'+
     '<p class="note">公開房間建立後先進準備室：你設定人數與機器人補位，大家都按「準備」後自動倒數 3 秒開始，不能跳過。<span id="soloNote">快速單人測試會用上方選的 '+homePc+' 人：你 1 人、不足的 '+(homePc-1)+' 位全部由機器人補位，直接開始、不需準備。</span>房間由你的裝置主持，對局時請保持頁面開啟；把頁面連結和房間碼傳給朋友即可。</p></div>'+
@@ -1074,6 +1175,22 @@ function pickSeg(btn, segId){
     client.homePlayerCount = parseInt(btn.getAttribute("data-pc"),10) || 4;
     updateSoloLabel(client.homePlayerCount);
   }
+  if(segId === "diffSeg"){
+    client.homeBotLevel = validBotLevel(btn.getAttribute("data-level"));
+    var note = document.getElementById("diffNote");
+    if(note) note.textContent = botLevelName(client.homeBotLevel)+"："+
+      botLevelDesc(client.homeBotLevel)+
+      "（開房間與快速單人測試共用此設定，進準備室還可再改。）";
+  }
+}
+function segBotLevel(){
+  var seg = document.getElementById("diffSeg");
+  if(seg){
+    for(var i=0;i<seg.children.length;i++)
+      if(seg.children[i].classList.contains("on"))
+        return validBotLevel(seg.children[i].getAttribute("data-level"));
+  }
+  return validBotLevel(client.homeBotLevel);
 }
 function updateSoloLabel(pc){
   pc = Math.max(2, Math.min(4, pc|0 || 4));
@@ -1102,7 +1219,8 @@ function uiCreate(){
   var name = readName("hostNameInput"); if(!name) return;
   var pc = segVal("pcSeg","data-pc",4);
   client.homePlayerCount = pc;
-  hostCreateRoom(name, {playerCount:pc, botCount:0});
+  client.homeBotLevel = segBotLevel();
+  hostCreateRoom(name, {playerCount:pc, botCount:0, botLevel:client.homeBotLevel});
   broadcast();
 }
 function uiJoin(){
@@ -1114,7 +1232,7 @@ function uiJoin(){
 }
 function uiSolo(){
   var name = readName("hostNameInput"); if(!name) return;
-  quickSolo(name, segVal("pcSeg","data-pc",client.homePlayerCount||4));
+  quickSolo(name, segVal("pcSeg","data-pc",client.homePlayerCount||4), segBotLevel());
 }
 
 /* ================= 準備室 ================= */
@@ -1123,7 +1241,8 @@ function playersHtml(view, lobby){
     var badges = "";
     if(p.seatId === view.players[0].seatId && client.mode !== "solo") badges += '<span class="badge">房主</span>';
     if(p.seatId === client.mySeatId) badges += '<span class="badge">你</span>';
-    if(p.isBot) badges += '<span class="badge">機器人</span>';
+    if(p.isBot) badges += '<span class="badge">機器人・'+
+      esc(botLevelName(view.settings && view.settings.botLevel))+'</span>';
     if(lobby && !p.isBot)
       badges += p.ready ? '<span class="badge ready">已準備</span>'
                         : '<span class="badge">未準備</span>';
@@ -1167,7 +1286,8 @@ function renderLobby(view){
   for(var b=0;b<view.settings.botCount;b++)
     emptySeats += '<div class="player seat-empty"><span class="pdot" style="background:#9e9e9e">機</span>'+
       '<div class="grow"><span class="pname">機器人補位</span>'+
-      '<div class="pmeta">開局時自動加入</div></div></div>';
+      '<div class="pmeta">開局時自動加入 · 難度「'+
+      esc(botLevelName(view.settings.botLevel))+'」</div></div></div>';
 
   var settingsHtml;
   if(isHost){
@@ -1180,12 +1300,24 @@ function renderLobby(view){
     '<label class="fld">機器人補位</label><div class="seg">'+
       [0,1,2,3].filter(function(n){return n<view.settings.playerCount;}).map(function(n){
         return '<button type="button" class="'+(view.settings.botCount===n?"on":"")+
-          '" onclick="uiSettings('+view.settings.playerCount+','+n+')">'+n+' 位</button>';
+          '" onclick="uiSettings('+view.settings.playerCount+','+n+',\''+
+          validBotLevel(view.settings.botLevel)+'\')">'+n+' 位</button>';
       }).join("")+'</div>'+
-    '<p class="muted small">真人座位 '+slots+' 位。改設定會重置全員準備。</p>';
+    '<label class="fld">機器人難度</label><div class="seg">'+
+      BOT_LEVELS.map(function(d){
+        return '<button type="button" class="'+
+          (validBotLevel(view.settings.botLevel)===d.key?"on":"")+
+          '" onclick="uiSettings('+view.settings.playerCount+','+
+          view.settings.botCount+',\''+d.key+'\')">'+d.name+'</button>';
+      }).join("")+'</div>'+
+    '<p class="muted small">'+esc(botLevelName(view.settings.botLevel))+'：'+
+      esc(botLevelDesc(view.settings.botLevel))+'</p>'+
+    '<p class="muted small">真人座位 '+slots+' 位。改設定（含機器人難度）會重置全員準備。</p>';
   } else {
     settingsHtml = '<p>玩家人數 <b>'+view.settings.playerCount+' 人</b> · 機器人補位 <b>'+
-      view.settings.botCount+' 位</b> · 真人座位 <b>'+slots+' 位</b></p>'+
+      view.settings.botCount+' 位</b> · 機器人難度 <b>'+
+      esc(botLevelName(view.settings.botLevel))+'</b> · 真人座位 <b>'+slots+' 位</b></p>'+
+      '<p class="muted small">'+esc(botLevelDesc(view.settings.botLevel))+'</p>'+
       '<p class="muted small">設定由房主調整。</p>';
   }
 
@@ -1218,7 +1350,7 @@ function renderLobby(view){
     (isHost ? "關閉房間" : "離開房間")+'</button></div></div>'+
   rulesHtml();
 }
-function uiSettings(pc, bc){ hostUpdateSettings(pc, bc); }
+function uiSettings(pc, bc, level){ hostUpdateSettings(pc, bc, level); }
 
 /* ================= 對局畫面 ================= */
 function actionBarHtml(view){
@@ -1238,9 +1370,11 @@ function actionBarHtml(view){
   }
   var roomline = client.mode === "solo"
     ? '<div class="roomline"><span>快速單人測試 · 你＋'+view.settings.botCount+
-      ' 位機器人（共 '+view.settings.playerCount+' 人）</span></div>'
+      ' 位機器人（共 '+view.settings.playerCount+' 人）· 機器人難度「'+
+      esc(botLevelName(view.settings.botLevel))+'」</span></div>'
     : '<div class="roomline">房間碼 <span class="roomcode">'+esc(client.code)+'</span>'+
-      '<span>'+(client.mode==="host" ? "你是房主，保持頁面開啟" : "房主主持中")+'</span></div>';
+      '<span>'+(client.mode==="host" ? "你是房主，保持頁面開啟" : "房主主持中")+'</span>'+
+      '<span>機器人難度「'+esc(botLevelName(view.settings.botLevel))+'」</span></div>';
   var title = view.phase === "over" ? "遊戲結束"
     : "第 "+(view.turnCount+1)+" 手 · "+(isMyTurn(view) && view.stage==="slide"
         ? "你的回合" : esc(pName(view, view.turnSeatId))+" 的回合");
@@ -1465,7 +1599,8 @@ function uiRematch(){
     hostAbortToLobby();
     host.players.forEach(function(p){ p.ready = true; });
     var pc = Math.max(2, Math.min(4, host.settings.playerCount|0 || 4));
-    host.settings = {playerCount:pc, botCount:pc-1};
+    host.settings = {playerCount:pc, botCount:pc-1,
+      botLevel:validBotLevel(host.settings.botLevel)};
     startGame();
   } else {
     hostAbortToLobby();
