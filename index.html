@@ -576,10 +576,10 @@ function botLevelDesc(k){
   return "";
 }
 var BOT_SPEEDS = [
-  {key:"xslow", name:"超慢（思考3倍）", factor:3},
-  {key:"slow", name:"慢（思考2倍）", factor:2},
-  {key:"medium", name:"中（思考1倍）", factor:1},
-  {key:"fast", name:"快（思考0.5倍）", factor:0.5}
+  {key:"xslow", name:"超慢", factor:6},
+  {key:"slow", name:"慢", factor:4},
+  {key:"medium", name:"中", factor:2},
+  {key:"fast", name:"快", factor:1}
 ];
 function validBotSpeed(k){
   if(k==="normal"||k==="mid"||k===1||k==="1") k="medium";
@@ -589,12 +589,12 @@ function validBotSpeed(k){
 function botSpeedName(k){
   k = validBotSpeed(k);
   for(var i=0;i<BOT_SPEEDS.length;i++) if(BOT_SPEEDS[i].key===k) return BOT_SPEEDS[i].name;
-  return "中（思考1倍）";
+  return "中";
 }
 function botSpeedFactor(k){
   k = validBotSpeed(k);
   for(var i=0;i<BOT_SPEEDS.length;i++) if(BOT_SPEEDS[i].key===k) return BOT_SPEEDS[i].factor;
-  return 1;
+  return 2;
 }
 var PEER_PREFIX = "tan-chi-guai-shou-";
 var TRACK = 24, PIT = 23; /* 起點 0，看門狗 Pit 在起點前一格（23） */
@@ -1885,7 +1885,7 @@ function rulesHtml(){
   '<li><b>2. 移動角色：</b>露出的怪獸嘴裡已有 s 個點心時，角色沿閣樓外圍窗格跑道順時針前進 s 格（s＝0 不移動）。跑道共 24 格，起始格前一格是奶奶的看門狗 Pit。移動途中或停下時經過／停在 Pit：第一次交出骨頭吸引牠、繼續移動；第二次遇到（已無骨頭）立即被趕出閣樓淘汰，該回合不再餵食。</li>'+
   '<li><b>3. 餵食怪獸：</b>不論怪獸嘴裡原有幾個點心，都必須在牠嘴裡畫 1 個自己顏色的點心（點／勾／圈），該格點心 +1，然後換下一位。</li>'+
   '<li><b>遊戲結束：</b>只剩 1 名玩家在閣樓裡時，該玩家獲勝；結束時揭露全部怪獸與點心，看看有沒有怪獸從頭到尾沒被餵到。</li>'+
-  '<li><b>本網頁實作說明：</b>跑道共 24 格窗格、Pit 在起點前一格；移動步數以點心總數計；點心無上限；2 人局無特殊調整。點亮起的垃圾板塊即可滑動（點哪片就露出哪格）。機器人難度分簡單／中等／困難／專家四檔（預設中等，首頁與準備室可設定、全房共用）：簡單幾乎不記揭露過的怪獸、滑動多隨機；中等記得一部分、久了會忘；困難記住大部分並挑安全格子；專家完整記住所有公開揭露過的點心數，規劃最短安全路線避開 Pit。機器人只用公開揭露過的資訊，不會偷看未揭露的怪獸。機器人出牌速度分超慢（思考3倍）／慢（思考2倍）／中（思考1倍，預設）／快（思考0.5倍）（首頁與準備室可設定）。斷線玩家由機器人託管（同難度），用同一個名字重新加入可接回座位；切到背景或其他分頁不會被判定斷線。房主斷線時，由最早加入的在線真人接手主持、其他人自動改連新房主，遊戲繼續。點露出的怪獸、Pit 或起點可看說明。</li>'+
+  '<li><b>本網頁實作說明：</b>跑道共 24 格窗格、Pit 在起點前一格；移動步數以點心總數計；點心無上限；2 人局無特殊調整。點亮起的垃圾板塊即可滑動（點哪片就露出哪格）。機器人難度分簡單／中等／困難／專家四檔（預設中等，首頁與準備室可設定、全房共用）：簡單幾乎不記揭露過的怪獸、滑動多隨機；中等記得一部分、久了會忘；困難記住大部分並挑安全格子；專家完整記住所有公開揭露過的點心數，規劃最短安全路線避開 Pit。機器人只用公開揭露過的資訊，不會偷看未揭露的怪獸。機器人出牌速度分超慢／慢／中（預設）／快（首頁與準備室可設定）。斷線玩家由機器人託管（同難度），用同一個名字重新加入可接回座位；切到背景或其他分頁不會被判定斷線。房主斷線時，由最早加入的在線真人接手主持、其他人自動改連新房主，遊戲繼續。點露出的怪獸、Pit 或起點可看說明。</li>'+
   '</ul></details></div>';
 }
 function renderHome(){
