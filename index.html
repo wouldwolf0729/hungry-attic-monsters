@@ -178,17 +178,24 @@
   .window::after{top:50%;left:6%;right:6%;height:2px;transform:translateY(-50%)}
   .window.start{background:linear-gradient(180deg,#b39ddb,#7e57c2);border-color:#4527a0}
   .window.pit{background:linear-gradient(180deg,#ffccbc,#ff8a65);border-color:#bf360c}
-  .window .cell-label{position:absolute;left:0;right:0;bottom:2%;text-align:center;
-    font-size:2.4cqw;font-weight:900;color:#4e342e;z-index:3;text-shadow:0 1px 0 rgba(255,255,255,.7)}
-  .window.start .cell-label{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5)}
-  .window .cell-art{position:absolute;inset:8% 12% 20%;z-index:2}
+  .window .cell-label{position:absolute;left:3%;top:3%;right:auto;bottom:auto;text-align:center;
+    font-size:2.2cqw;font-weight:900;color:#4e342e;z-index:6;line-height:1.25;
+    background:rgba(255,248,225,.92);border-radius:999px;padding:.15cqw 1.4cqw;
+    box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  .window.start .cell-label{color:#311b92;background:rgba(255,233,168,.95)}
+  .window .cell-art{position:absolute;inset:24% 14% 6%;z-index:2}
   .window .cell-art svg{width:100%;height:100%}
   .tokens{position:absolute;inset:0;z-index:5;display:flex;flex-wrap:wrap;
-    align-items:center;justify-content:center;gap:2px;padding:12%}
-  .token{width:44%;aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;
-    color:#fff;font-weight:900;font-size:3.4cqw;border:2px solid #fff;
+    align-items:center;justify-content:center;align-content:center;gap:2px;padding:10%}
+  /* 有標籤的格子（起點/Pit）：棋子避開左上角標籤，往下半部錯開排 */
+  .tokens.labeled{padding:30% 5% 5%}
+  .token{width:40%;aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    color:#fff;font-weight:900;font-size:3.2cqw;border:2px solid #fff;
     text-shadow:0 1px 2px rgba(0,0,0,.5);box-shadow:0 2px 5px rgba(0,0,0,.35)}
-  .token.solo{width:62%}
+  .token.solo{width:54%}
+  .tokens.labeled .token.solo{width:46%}
+  .tokens.n3 .token,.tokens.n4 .token{width:33%;font-size:2.7cqw}
+  .tokens.n3 .token:nth-child(3){transform:translateY(-8%)}
   .token.step-pop{animation:stepPop .4s ease}
   @keyframes stepPop{0%{transform:scale(.4)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
   .attic{position:absolute;left:14.2857%;top:14.2857%;width:71.4286%;height:71.4286%;
@@ -221,8 +228,9 @@
     text-shadow:0 0 2px #fff,0 1px 2px rgba(0,0,0,.6)}
   .snack.feed-pop{animation:feedPop .55s ease}
   @keyframes feedPop{0%{transform:scale(2.6) rotate(-24deg)}100%{transform:scale(1) rotate(0)}}
-  .snack-count{position:absolute;top:3%;right:3%;background:rgba(36,18,67,.85);color:#ffe9a8;
-    border-radius:999px;font-size:2.7cqw;font-weight:900;padding:.2cqw 1.6cqw;z-index:4}
+  .snack-count{position:absolute;top:2%;left:2%;background:rgba(36,18,67,.88);color:#ffe9a8;
+    border-radius:999px;font-size:2.3cqw;font-weight:900;line-height:1.3;
+    padding:.1cqw 1.2cqw;z-index:4}
   .board-legend{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;
     color:var(--muted);font-size:.88rem;font-weight:700;margin-top:10px}
   .winner-banner{text-align:center;background:var(--plum-soft)}
@@ -439,7 +447,7 @@
   .top-actions .btn{white-space:nowrap}
   .sp-pill{white-space:normal;flex-wrap:wrap;overflow-wrap:anywhere}
   .sp-name,.sp-meta,.instr,.phase,.log div,.pb-title,.pb-desc,.roomline{overflow-wrap:anywhere}
-  .tokens{padding:8% 12% 30%}
+  .tokens:not(.labeled){padding:8% 12%}
   .confirm-overlay{overflow-y:auto}
   .confirm-box{margin:auto}
   .note-card textarea{width:100%;min-height:110px;padding:12px 13px;border:1.5px solid var(--line);
@@ -808,7 +816,7 @@ function newHostState(settings){
     emptyIdx: -1, turnSeatId: null, stage: "slide", /* slide | resolve */
     countdown: null, winner: null, log: [], turnCount: 0,
     statusText: "", anim: null, animSeq: 0, lastMove: null, moveSeq: 0,
-    lastAction: "", chat: [], chatSeq: 0,
+    lastAction: "", lastActionSeatId: null, gameId: "", chat: [], chatSeq: 0,
     memory: {},                /* seatId -> {cellIdx:{s,t}} 機器人/託管記憶 */
     res: null,                 /* 進行中的結算 {seatId, revealedIdx, stepsLeft} */
     gen: 0,                    /* 中止/離開時遞增，作廢舊計時器 */
@@ -1026,6 +1034,9 @@ function startGame(){
   G.notice = "";
   G.phase = "play"; G.stage = "slide"; G.winner = null;
   G.turnCount = 0; G.anim = null; G.lastMove = null; G.res = null; G.lastAction = "";
+  G.lastActionSeatId = null;
+  /* 每局唯一編號：筆記只在換局時清除，滑動/重繪不清除 */
+  G.gameId = Date.now().toString(36) + "-" + Math.floor(Math.random()*1e9).toString(36);
   var startIdx = Math.floor(Math.random()*G.players.length);
   G.turnSeatId = G.players[startIdx].seatId;
   /* 所有人一開始都看得到露出的那隻怪獸（0 個點心） */
@@ -1170,7 +1181,7 @@ function feedMonster(){
 }
 function endTurn(lastPlayer, actionText){
   var G = host; if(!G) return;
-  if(actionText) G.lastAction = actionText+"。";
+  if(actionText){ G.lastAction = actionText+"。"; G.lastActionSeatId = lastPlayer.seatId; }
   var alive = G.players.filter(function(p){return p.alive;});
   if(alive.length <= 1){
     G.phase = "over"; G.stage = "slide";
@@ -1220,6 +1231,7 @@ function hostAbortToLobby(){
   G.phase = "lobby"; G.cells = []; G.tiles = []; G.emptyIdx = -1;
   G.turnSeatId = null; G.winner = null; G.stage = "slide";
   G.anim = null; G.lastMove = null; G.res = null; G.memory = {}; G.lastAction = "";
+  G.lastActionSeatId = null;
   G.statusText = ""; G.notice = "";
   log(G, "房主中止對局，回到準備室。");
   broadcast();
@@ -1354,6 +1366,7 @@ function viewFor(seatId){
     emptyIdx: G.emptyIdx, statusText: G.statusText, turnCount: G.turnCount,
     hostSeatId: G.hostSeatId, notice: G.notice || "",
     anim: G.anim, lastMove: G.lastMove, lastAction: G.lastAction || "",
+    lastActionSeatId: G.lastActionSeatId || null, gameId: G.gameId || "",
     chat: (G.chat || []).slice(-60),
     cells: G.cells.map(function(cl, i){
       if(G.phase==="over" || i===G.emptyIdx)
@@ -1485,6 +1498,8 @@ function promoteToHost(snap){
   if(!host.chat) host.chat = [];
   if(!host.chatSeq) host.chatSeq = host.chat.length;
   if(!host.lastAction) host.lastAction = "";
+  if(!("lastActionSeatId" in host)) host.lastActionSeatId = null;
+  if(!host.gameId) host.gameId = "legacy-" + Date.now().toString(36);
   host.gen = (host.gen||0) + 1;
   host.countdown = null;
   if(oldHost){
@@ -1761,7 +1776,8 @@ function render(){
   var ae = document.activeElement;
   var keepId = (ae && (ae.id === "myNote" || ae.id === "chatInput")) ? ae.id : null;
   var keepSel = keepId ? {start: ae.selectionStart, end: ae.selectionEnd} : null;
-  if(keepId === "myNote") client.myNote = ae.value;
+  var oldNote = document.getElementById("myNote");
+  if(oldNote) client.myNote = oldNote.value; /* 筆記不被重繪清除（只在下一局清除） */
   if(keepId === "chatInput") client.chatDraft = ae.value;
   var oldLog = document.getElementById("chatLog");
   var chatScroll = oldLog ? {
@@ -2207,6 +2223,16 @@ function uiPlayerInfo(seatId){
                : "骨頭已經用掉：再遇到 Pit 就會被淘汰。")+
     (p.isBot ? " 這是機器人（難度「"+botLevelName(view.settings.botLevel)+"」）。" : ""));
 }
+function lastActionLabel(view){
+  var seatId = view.lastActionSeatId;
+  if(!seatId && view.lastAction){
+    for(var i=0;i<view.players.length;i++){
+      var nm = view.players[i].name;
+      if(nm && view.lastAction.indexOf(nm+" ") === 0){ seatId = view.players[i].seatId; break; }
+    }
+  }
+  return seatId && seatId === client.mySeatId ? "你剛才" : "上一位玩家";
+}
 function statusBarHtml(view){
   var instr;
   if(view.phase==="over"){
@@ -2246,7 +2272,8 @@ function statusBarHtml(view){
   return '<div class="statusbar"><div class="round-badge">'+badge+'</div>'+
     '<div class="msg-pill">'+esc(msg)+'</div>'+topActionsHtml(view)+'</div>'+
     (view.lastAction
-      ? '<div class="last-action"><span class="la-label">上一位玩家</span>'+
+      ? '<div class="last-action"><span class="la-label">'+
+        lastActionLabel(view)+'</span>'+
         esc(view.lastAction)+'</div>' : '')+
     (view.notice ? '<div class="notice" style="margin-top:10px">'+esc(view.notice)+'</div>' : '')+
     '<div class="phase-line"><div class="phase">'+title+'</div>'+
@@ -2375,7 +2402,8 @@ function boardHtml(view, freshAnim, freshMove){
     }).join("");
     html += '<div class="track-cell" style="left:'+(xy[1]*100/7)+'%;top:'+(xy[0]*100/7)+'%">'+
       '<div class="'+cls+'"'+winClick+'>'+art+
-      (tokens ? '<div class="tokens">'+tokens+'</div>' : '')+
+      (tokens ? '<div class="tokens n'+here.length+
+        (pos===0 || pos===PIT ? " labeled" : "")+'">'+tokens+'</div>' : '')+
       '</div></div>';
   }
   /* 閣樓 5×5 */
@@ -2391,10 +2419,10 @@ function boardHtml(view, freshAnim, freshMove){
           COLORS[ci].hex+'">'+COLORS[ci].snack+'</span>';
       }).join("");
       html += '<div class="monster'+(revealed?" just-revealed":"")+
-        '" onclick="uiMonsterInfo('+cell.snacks.length+')" role="button" aria-label="怪獸說明">'+
+        '" onclick="uiMonsterInfo('+cell.snacks.length+')" role="button" aria-label="怪獸，嘴裡有 '+cell.snacks.length+' 個點心，點看說明">'+
         monsterSvg(cell.seed)+
         '<div class="mouth-snacks">'+snacks+'</div>'+
-        (cell.snacks.length ? '<span class="snack-count">點心 ×'+cell.snacks.length+'</span>' : '')+
+        (cell.snacks.length ? '<span class="snack-count" title="點心 '+cell.snacks.length+' 個">×'+cell.snacks.length+'</span>' : '')+
         '</div>';
     } else if(click[idx]){
       html += '<button type="button" class="tile clickable" data-tile="'+cell.tile+
@@ -2414,7 +2442,7 @@ function boardHtml(view, freshAnim, freshMove){
   return html;
 }
 function renderGame(view){
-  var sig = view.cells.map(function(c){return c.seed;}).join(",");
+  var sig = view.gameId ? String(view.gameId) : "legacy";
   if(sig !== client.noteGameSig){
     if(client.noteGameSig) client.myNote = ""; /* 新的一局：清除上一場筆記 */
     client.noteGameSig = sig;
