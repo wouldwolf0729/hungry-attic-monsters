@@ -1,28 +1,48 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-theme="light">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
+<script>
+/* 主題跟著總站：網址 ?theme= 優先並寫回，其次 localStorage bg-theme（相容總站舊鍵），預設淺色 */
+(function(){
+  var t = null;
+  try{
+    var q = new URLSearchParams(window.location.search).get("theme");
+    if(q === "light" || q === "dark"){
+      t = q;
+      try{ localStorage.setItem("bg-theme", t); localStorage.setItem("board-games-theme", t); }catch(e){}
+    }
+  }catch(e){}
+  if(!t){
+    try{
+      var v = localStorage.getItem("bg-theme") || localStorage.getItem("board-games-theme");
+      if(v === "light" || v === "dark") t = v;
+    }catch(e){}
+  }
+  document.documentElement.setAttribute("data-theme", t || "light");
+})();
+</script>
 <link rel="icon" href="data:," />
 <title>貪吃的怪獸</title>
 <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
 <style>
-  :root{
-    --bg:#ece7f5; --panel:#ffffff; --panel2:#f4f0fb; --ink:#2b2140; --muted:#6a5f86;
-    --line:#d5cbe9; --plum:#5e35b1; --plum-d:#4527a0; --plum-soft:#e3d9f7;
-    --amber:#f59e0b; --red:#c62828; --shadow:0 2px 10px rgba(69,39,160,.12);
-    --sticky-bg:rgba(255,255,255,.96);
+  :root,:root[data-theme="light"]{
+    color-scheme:light;
+    --bg:#ffffff; --panel:#ffffff; --panel2:#f4f1fa; --ink:#111111; --muted:#3f3a52;
+    --line:#c9c0e0; --plum:#5e35b1; --plum-d:#3d1f7a; --plum-soft:#ece5fa;
+    --amber:#b26a00; --red:#b71c1c; --shadow:0 2px 10px rgba(40,25,90,.14);
+    --sticky-bg:#ffffff;
   }
-  @media (prefers-color-scheme: dark){
-    :root{
-      --bg:#171126; --panel:#241a3d; --panel2:#2c2149; --ink:#efe9fb; --muted:#b3a6d4;
-      --line:#42336b; --plum:#b39ddb; --plum-d:#d1c4e9; --plum-soft:#372a5c;
-      --amber:#ffb300; --red:#ef9a9a; --shadow:0 2px 10px rgba(0,0,0,.45);
-      --sticky-bg:rgba(36,26,61,.97);
-    }
+  :root[data-theme="dark"]{
+    color-scheme:dark;
+    --bg:#000000; --panel:#141414; --panel2:#1e1e1e; --ink:#ffffff; --muted:#d8d2ea;
+    --line:#4a4266; --plum:#c5a8ff; --plum-d:#e2d4ff; --plum-soft:#2a2145;
+    --amber:#ffb300; --red:#ffab91; --shadow:0 2px 10px rgba(0,0,0,.6);
+    --sticky-bg:#141414;
   }
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
@@ -41,7 +61,7 @@
     border:1.5px solid var(--plum);background:var(--panel);color:var(--plum-d);
     border-radius:12px;padding:9px 16px;font-weight:700;font-size:1rem;min-height:44px}
   .btn.primary{background:var(--plum);color:#fff}
-  @media (prefers-color-scheme: dark){.btn.primary{color:#1d1433}}
+  :root[data-theme="dark"] .btn.primary{color:#000000}
   .btn.danger{border-color:var(--red);color:var(--red)}
   .btn:disabled{opacity:.45;cursor:not-allowed}
   .btn.big{font-size:1.15rem;padding:13px 26px;border-radius:14px}
@@ -52,7 +72,7 @@
   .grow{flex:1 1 auto;min-width:0}
   .err{background:#fdecea;color:#8e1414;border:1px solid #f3b8b3;border-radius:12px;
     padding:11px 14px;margin-top:14px;font-weight:700}
-  @media (prefers-color-scheme: dark){.err{background:#3d1a24;color:#ffcdd2;border-color:#7a3049}}
+  :root[data-theme="dark"] .err{background:#3d1a24;color:#ffcdd2;border-color:#7a3049}
   .notice{background:var(--plum-soft);border:1px solid var(--line);border-radius:12px;
     padding:11px 14px;margin-top:14px;font-weight:700}
   .note{color:var(--muted);font-size:.88rem;line-height:1.65;margin:12px 0 0}
@@ -75,7 +95,7 @@
   .seg button{flex:1 1 0;min-width:64px;border:1.5px solid var(--line);background:var(--panel2);
     color:var(--ink);border-radius:12px;padding:10px 6px;font-weight:700;min-height:48px}
   .seg button.on{background:var(--plum);border-color:var(--plum);color:#fff}
-  @media (prefers-color-scheme: dark){.seg button.on{color:#1d1433}}
+  :root[data-theme="dark"] .seg button.on{color:#000000}
   .home-btn{width:100%;margin-top:14px;min-height:52px;font-size:1.05rem}
   .code-input{text-transform:uppercase;letter-spacing:.35em;font-weight:900;text-align:center;font-size:1.3rem}
   details.rules summary{font-weight:900;font-size:1.1rem;cursor:pointer;padding:6px 0;
@@ -84,7 +104,7 @@
   details.rules li{margin:6px 0}
 
   /* action bar（固定最上面） */
-  .actionbar{position:sticky;top:0;z-index:60;background:var(--sticky-bg);
+  .actionbar{position:static;background:var(--sticky-bg);
     border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);
     padding:12px 16px;margin-top:6px;backdrop-filter:blur(6px)}
   .roomline{display:flex;gap:10px;flex-wrap:wrap;align-items:center;color:var(--muted);
@@ -98,7 +118,7 @@
   .step-tag{display:inline-block;background:var(--plum);color:#fff;border-radius:8px;
     font-size:.8rem;padding:2px 9px;margin-right:8px;vertical-align:2px;
     font-family:"Noto Sans TC",sans-serif}
-  @media (prefers-color-scheme: dark){.step-tag{color:#1d1433}}
+  :root[data-theme="dark"] .step-tag{color:#000000}
 
   .toprow{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
   .top-actions{display:flex;gap:6px;flex:0 0 auto;margin-left:auto}
@@ -140,9 +160,8 @@
     font-size:.75rem;font-weight:700;padding:2px 9px;margin-left:6px;vertical-align:2px}
   .badge.ready{background:#d9f0d9;color:#1b5e20}
   .badge.outb{background:#f6d5d5;color:#8e1414}
-  @media (prefers-color-scheme: dark){
-    .badge.ready{background:#23402a;color:#a5d6a7}
-    .badge.outb{background:#47202c;color:#ef9a9a}}
+  :root[data-theme="dark"] .badge.ready{background:#23402a;color:#c8e6c9}
+  :root[data-theme="dark"] .badge.outb{background:#47202c;color:#ffcdd2}
   .pmeta{color:var(--muted);font-size:.9rem;line-height:1.55;margin-top:2px}
   .dot-on,.dot-off{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
   .dot-on{background:#43a047}.dot-off{background:#c62828}
@@ -355,9 +374,114 @@
   @media (max-width:540px){
     .players-col{grid-template-columns:1fr}
   }
+
+  /* ===== 主題（淺色白底黑字／深色黑底白字）＋防遮擋＋筆記 ===== */
+  .themebar{max-width:1240px;margin:0 auto;padding:10px 12px 0;display:flex;justify-content:flex-end}
+  .theme-toggle{display:inline-flex;gap:2px;background:var(--panel);border:1.5px solid var(--line);
+    border-radius:999px;padding:3px;box-shadow:var(--shadow)}
+  .theme-toggle button{border:0;background:none;color:var(--ink);border-radius:999px;
+    padding:5px 13px;min-height:32px;font-weight:700;font-size:.85rem;line-height:1.2}
+  .theme-toggle button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+  .theme-toggle button:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
+  @media (max-width:640px){.themebar{padding:8px 8px 0}}
+  :root[data-theme="light"] .banner{background:#ffffff;color:#111111;border:1.5px solid var(--line)}
+  :root[data-theme="light"] .banner h1{color:#111111}
+  :root[data-theme="light"] .banner p{color:#222222}
+  :root[data-theme="light"] .banner .eyes{display:none}
+  :root[data-theme="dark"] .banner{background:#000000;color:#ffffff;border:1.5px solid var(--line)}
+  :root[data-theme="dark"] .banner p{color:#ffffff}
+  .banner p{max-width:min(640px,100%)}
+  :root[data-theme="light"] .table{background:#ffffff;color:#111111;border:1.5px solid var(--line);
+    box-shadow:var(--shadow)}
+  :root[data-theme="dark"] .table{background:#000000;color:#ffffff;border:1.5px solid var(--line)}
+  :root[data-theme="light"] .phase-line .phase{color:#111111}
+  :root[data-theme="light"] .phase-line .instr{color:#222222}
+  :root[data-theme="light"] .phase-line .roomline{color:#3f3a52}
+  :root[data-theme="light"] .phase-line .roomcode{color:#3d1f7a}
+  :root[data-theme="light"] .table .mini-btn{background:#ffffff;color:#111111;border-color:#8a7fb5}
+  :root[data-theme="light"] .table .mini-btn.danger{color:#b71c1c;border-color:#b71c1c}
+  :root[data-theme="light"] .table .copy-btn{background:#ffffff;color:#3d1f7a;border-color:#8a7fb5}
+  :root[data-theme="dark"] .table .mini-btn{background:#1e1e1e;color:#ffffff;border-color:#8a7fb5}
+  :root[data-theme="dark"] .table .mini-btn.danger{color:#ffab91;border-color:#ffab91}
+  :root[data-theme="dark"] .table .copy-btn{background:#1e1e1e;color:#ffe9a8;border-color:#8a7fb5}
+  :root[data-theme="light"] .table .notice{background:#fff3c4;border-color:#d9a400;color:#4a3500}
+  :root[data-theme="light"] .col-title{color:#111111}
+  :root[data-theme="light"] .scout-player.turn{background:#fff3c4}
+  :root[data-theme="light"] .sp-name{color:#111111}
+  :root[data-theme="light"] .scout-player.me .sp-name{color:#7a4d00}
+  :root[data-theme="light"] .sp-meta{color:#3f3a52}
+  :root[data-theme="light"] .table .badge{background:#ece5fa;color:#3d1f7a}
+  :root[data-theme="light"] .table .badge.ready{background:#d9f0d9;color:#1b5e20}
+  :root[data-theme="light"] .table .badge.outb{background:#f6d5d5;color:#8e1414}
+  :root[data-theme="light"] .table .board-legend{color:#3f3a52}
+  :root[data-theme="light"] .log-card{background:#ffffff;border-color:var(--line)}
+  :root[data-theme="light"] .log-card h3{color:#111111}
+  :root[data-theme="light"] .table .log{color:#111111}
+  :root[data-theme="light"] .table .log div{border-bottom-color:#ddd6f0}
+  :root[data-theme="dark"] .log-card{background:#141414;border-color:var(--line)}
+  :root[data-theme="dark"] .table .log{color:#ffffff}
+  :root[data-theme="light"] .mybar{background:#f7f5fc;border-color:var(--line)}
+  :root[data-theme="light"] .my-title{color:#7a4d00}
+  :root[data-theme="light"] .my-sub{color:#222222}
+  :root[data-theme="dark"] .mybar{background:#141414;border-color:var(--line)}
+  :root[data-theme="dark"] .my-sub{color:#ffffff}
+  :root[data-theme="dark"] .pill-btn{background:#1e1e1e;color:#ffffff;border-color:#4a4266}
+  :root[data-theme="dark"] .pill-btn .pb-desc{color:#e6e0f5}
+  :root[data-theme="dark"] .pill-btn.primary{background:#ffd54f;color:#000000;border-color:#ffe9a8}
+  :root[data-theme="dark"] .pill-btn.primary .pb-desc{color:#333333}
+  :root[data-theme="light"] .pill-btn{background:#ffffff;color:#111111;border-color:var(--line)}
+  :root[data-theme="light"] .pill-btn .pb-desc{color:#3f3a52}
+  :root[data-theme="light"] .pill-btn.primary{background:#ffd54f;color:#000000;border-color:#d9a400}
+  :root[data-theme="light"] .pill-btn.primary .pb-desc{color:#333333}
+  .statusbar{flex-wrap:wrap}
+  .msg-pill{overflow-wrap:anywhere}
+  .top-actions{flex-wrap:wrap;justify-content:flex-end}
+  .top-actions .btn{white-space:nowrap}
+  .sp-pill{white-space:normal;flex-wrap:wrap;overflow-wrap:anywhere}
+  .sp-name,.sp-meta,.instr,.phase,.log div,.pb-title,.pb-desc,.roomline{overflow-wrap:anywhere}
+  .tokens{padding:8% 12% 30%}
+  .confirm-overlay{overflow-y:auto}
+  .confirm-box{margin:auto}
+  .note-card textarea{width:100%;min-height:110px;padding:12px 13px;border:1.5px solid var(--line);
+    border-radius:12px;background:var(--panel2);color:var(--ink);font:inherit;font-size:1rem;
+    line-height:1.65;resize:vertical}
+  .note-card textarea::placeholder{color:var(--muted)}
+  @media (orientation:landscape) and (max-height:540px) and (min-width:700px){
+    .table{padding:10px}
+    .table-grid{display:grid;grid-template-columns:196px minmax(0,1fr) 212px;gap:10px}
+    .players-col{order:0;display:block;width:auto}
+    .center-col{order:0;width:auto}
+    .action-col{order:0;width:auto;gap:8px}
+    .center-col .attic-wrap{width:min(100%,72vh)}
+    .sp-avatar{width:36px;height:36px;flex-basis:36px;font-size:.95rem}
+    .pill-btn{min-height:52px;padding:8px 14px 8px 9px;border-radius:26px}
+    .pb-icon{width:36px;height:36px;flex-basis:36px}
+    .table .log{max-height:150px}
+    .mybar{padding:10px 14px}
+    .my-token{width:50px;height:50px;flex-basis:50px;font-size:1.35rem}
+  }
+  @media (max-width:860px){
+    .msg-pill{order:3;flex:1 1 100%}
+    .statusbar .top-actions{margin-left:auto}
+  }
+  @media (max-width:540px){
+    .my-stats{display:grid;grid-template-columns:1fr 1fr;width:100%}
+    .ms-val{white-space:nowrap}
+  }
 </style>
 </head>
 <body>
+<div class="themebar"><div class="theme-toggle" role="group" aria-label="主題切換">
+<button type="button" id="themeLightBtn" aria-pressed="true" onclick="uiSetTheme('light')">☀ 淺色主題</button>
+<button type="button" id="themeDarkBtn" aria-pressed="false" onclick="uiSetTheme('dark')">☾ 深色主題</button>
+</div></div>
+<script>
+(function(){
+  var dark = document.documentElement.getAttribute("data-theme") === "dark";
+  document.getElementById("themeLightBtn").setAttribute("aria-pressed", dark ? "false" : "true");
+  document.getElementById("themeDarkBtn").setAttribute("aria-pressed", dark ? "true" : "false");
+})();
+</script>
 <div class="wrap" id="app"></div>
 <div class="confirm-overlay" id="confirmOverlay" hidden>
   <div class="confirm-box" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText">
@@ -601,7 +725,7 @@ var client = {
   homePlayerCount: 4, homeBotLevel: "medium", homeBotSpeed: "medium",
   seenAnimSeq: 0, seenMoveSeq: 0,
   prefillRoom: "", info: "", leaving: false, reconnecting: false,
-  reconnectGen: 0, snapshot: null
+  reconnectGen: 0, snapshot: null, myNote: "", noteGameSig: ""
 };
 try{
   var _roomParam = new URLSearchParams(window.location.search).get("room");
@@ -1495,8 +1619,40 @@ function pName(view, seatId){
 }
 function isMyTurn(view){ return view && view.turnSeatId === client.mySeatId; }
 
+function uiSetTheme(t){
+  if(t !== "light" && t !== "dark") return;
+  document.documentElement.setAttribute("data-theme", t);
+  try{ localStorage.setItem("bg-theme", t); localStorage.setItem("board-games-theme", t); }catch(e){}
+  syncThemeButtons();
+}
+function syncThemeButtons(){
+  var dark = document.documentElement.getAttribute("data-theme") === "dark";
+  var l = document.getElementById("themeLightBtn");
+  var d = document.getElementById("themeDarkBtn");
+  if(l) l.setAttribute("aria-pressed", dark ? "false" : "true");
+  if(d) d.setAttribute("aria-pressed", dark ? "true" : "false");
+}
+function noteHtml(){
+  return '<div class="card note-card"><h2>我的筆記</h2>'+
+    '<textarea id="myNote" rows="4" placeholder="空白筆記，給自己打：例如哪格怪獸有幾個點心、哪格危險…（只有自己看得到，下一局自動清除）" '+
+    'oninput="client.myNote=this.value">'+esc(client.myNote)+'</textarea></div>';
+}
 var lastPhaseKey = null;
 function render(){
+  var ae = document.activeElement;
+  var noteFocus = (ae && ae.id === "myNote")
+    ? {start: ae.selectionStart, end: ae.selectionEnd} : null;
+  if(noteFocus) client.myNote = ae.value;
+  renderInner();
+  if(noteFocus){
+    var ta = document.getElementById("myNote");
+    if(ta){
+      ta.focus();
+      try{ ta.setSelectionRange(noteFocus.start, noteFocus.end); }catch(e){}
+    }
+  }
+}
+function renderInner(){
   var key = client.view ? client.mode+":"+client.view.phase
           : (client.mode ? client.mode+":waiting" : "home");
   if(lastPhaseKey !== null && key !== lastPhaseKey){
@@ -2121,6 +2277,11 @@ function boardHtml(view, freshAnim, freshMove){
   return html;
 }
 function renderGame(view){
+  var sig = view.cells.map(function(c){return c.seed;}).join(",");
+  if(sig !== client.noteGameSig){
+    if(client.noteGameSig) client.myNote = ""; /* 新的一局：清除上一場筆記 */
+    client.noteGameSig = sig;
+  }
   var freshAnim = !!(view.anim && view.anim.seq !== client.seenAnimSeq);
   var freshMove = !!(view.lastMove && view.lastMove.seq !== client.seenMoveSeq);
   var winnerBanner = "";
@@ -2141,7 +2302,7 @@ function renderGame(view){
         '<div class="log-card"><h3>對局紀錄</h3><div class="log">'+
           view.log.map(function(l){return '<div>'+esc(l)+'</div>';}).join("")+
         '</div></div></div>'+
-    '</div>'+myBarHtml(view)+'</div>'+
+    '</div>'+myBarHtml(view)+'</div>'+noteHtml()+
     rulesHtml();
   if(freshAnim){
     client.seenAnimSeq = view.anim.seq;
@@ -2281,6 +2442,7 @@ function uiRematch(){
   }
 }
 render();
+syncThemeButtons();
 </script>
 </body>
 </html>
