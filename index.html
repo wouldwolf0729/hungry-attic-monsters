@@ -468,6 +468,28 @@
     .my-stats{display:grid;grid-template-columns:1fr 1fr;width:100%}
     .ms-val{white-space:nowrap}
   }
+
+  /* ===== 手機版名字橫排：玩家列全寬一欄，名字不被擠成一字一行 ===== */
+  .scout-player{min-width:0;width:100%}
+  .sp-body{min-width:0}
+  .sp-name,.pname,.my-title{writing-mode:horizontal-tb;word-break:normal;
+    overflow-wrap:break-word;line-break:strict}
+  .sp-meta,.pmeta{writing-mode:horizontal-tb;word-break:normal;overflow-wrap:break-word}
+  .sp-name .badge,.pname+.badge,.player .badge{white-space:nowrap}
+  .players-col{grid-template-columns:repeat(2,minmax(0,1fr))}
+  @media (max-width:700px){
+    /* 直式手機：玩家一欄全寬，頭像＋名字＋狀態橫排完整顯示 */
+    .players-col{grid-template-columns:minmax(0,1fr)}
+    .scout-player{gap:10px;padding:9px 10px}
+    .sp-name{font-size:1rem}
+  }
+  @media (orientation:landscape) and (max-height:540px) and (min-width:700px){
+    /* 橫式手機：左欄雖窄，名字仍橫排（縮小頭像與間距讓出文字寬度） */
+    .scout-player{gap:8px;padding:8px 6px}
+    .sp-avatar{width:34px;height:34px;flex-basis:34px}
+    .sp-name{font-size:.95rem}
+    .sp-meta{font-size:.78rem}
+  }
 </style>
 </head>
 <body>
