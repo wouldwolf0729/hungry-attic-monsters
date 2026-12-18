@@ -624,6 +624,110 @@
     .msg-pill{font-size:.96rem}
     .phase-line .instr{font-size:.94rem}
   }
+
+  /* ===== 手機直式：BGA 式版面（頂薄玩家列／薄提示／中央閣樓最大寬／
+     底部自己資訊與行動小藥丸／紀錄、聊天、筆記在下方；電腦版不變） ===== */
+  @media (max-width:860px) and (orientation:portrait){
+    .wrap{padding:4px 4px 28px}
+    .themebar{padding:6px 4px 0}
+    .table{display:flex;flex-direction:column;gap:6px;padding:6px;
+      border-radius:12px;margin-top:4px}
+    .table-grid{display:contents}
+    /* 頂部薄玩家列：所有玩家橫排一列，密實小面板 */
+    .players-col{order:1;display:flex;flex-direction:row;gap:4px;width:100%}
+    .players-col .col-title{display:none}
+    .scout-player{flex:1 1 0;min-width:0;width:auto;display:grid;
+      grid-template-columns:24px minmax(0,1fr);
+      grid-template-areas:"avatar name" "pill pill" "meta meta";
+      column-gap:4px;row-gap:3px;align-items:center;
+      padding:5px 5px 6px;margin:0;border:1px solid var(--line);
+      border-radius:10px;background:var(--panel2)}
+    .scout-player.turn{border-color:#d9a400}
+    .sp-avatar{grid-area:avatar;width:24px;height:24px;flex-basis:24px;
+      font-size:.78rem;border-width:2px}
+    .sp-body{display:contents}
+    .sp-name{grid-area:name;font-size:.78rem;line-height:1.3;margin:0}
+    .sp-name .badge{font-size:.58rem;padding:0 4px;margin-left:2px}
+    .sp-pill{grid-area:pill;justify-self:start;font-size:.64rem;line-height:1.35;
+      padding:1px 6px 1px 2px;gap:3px}
+    .sp-chip{width:16px;height:16px;flex-basis:16px;font-size:.62rem}
+    .sp-bone{font-size:0} /* 窄面板骨頭只留圖示，點玩家面板看完整狀態 */
+    .sp-bone svg{width:13px;height:13px}
+    .sp-meta{grid-area:meta;display:block;font-size:.62rem;line-height:1.35;margin:0;
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .sp-color{display:none} /* 窄面板只留狀態，顏色看頭像與點心符號；電腦版照常顯示 */
+    /* 薄提示列：固定在上方（像 BGA 的行動提示列） */
+    .statusbar{order:2;position:sticky;top:0;z-index:60;flex-wrap:nowrap;
+      gap:6px;align-items:center;background:var(--bg);
+      padding:4px 2px;border-bottom:1px solid var(--line)}
+    .round-badge{min-width:42px;padding:2px 5px;border-radius:9px}
+    .round-badge .rb-label{font-size:.64rem}
+    .round-badge .rb-num{font-size:1.05rem}
+    .msg-pill{order:0;flex:1 1 auto;min-width:0;border-radius:12px;
+      padding:6px 9px;font-size:.8rem;line-height:1.45;text-align:left}
+    .statusbar .top-actions{flex-direction:column;gap:3px;margin-left:0}
+    .table .mini-btn{min-height:25px;padding:2px 7px;font-size:.68rem;border-radius:7px}
+    .last-action{order:3;margin:0;padding:5px 8px;font-size:.78rem;line-height:1.5}
+    .last-action .la-label{font-size:.66rem;padding:0 6px}
+    .table .notice{order:3;margin-top:0!important;padding:6px 9px;font-size:.8rem}
+    .phase-line{order:4;margin:0}
+    .phase-line .phase{display:inline-block;font-size:.95rem;margin-right:8px}
+    .phase-line .instr{display:inline;font-size:.8rem;line-height:1.5}
+    .phase-line .roomline{font-size:.68rem;gap:4px;margin-top:3px}
+    .phase-line .roomcode{font-size:.92rem}
+    .table .copy-btn{min-height:24px;padding:1px 6px;font-size:.68rem}
+    /* 中央閣樓最大寬 */
+    .center-col{order:5;width:100%}
+    .center-col .attic-wrap{width:min(100%,700px)}
+    .table .board-legend{display:flex;font-size:.68rem;gap:2px 10px;margin-top:5px}
+    .table .winner-banner{padding:9px;margin:0 0 6px}
+    .table .winner-banner .big{font-size:1.05rem}
+    .table .winner-banner p{font-size:.78rem;margin:5px 0 0}
+    /* 行動小藥丸：橫排一列 */
+    .action-col{order:6;flex-direction:row;flex-wrap:wrap;gap:6px;width:100%}
+    .pill-btn{flex:1 1 96px;width:auto;flex-direction:row;align-items:center;
+      gap:6px;border-radius:999px;padding:6px 9px 6px 6px;min-height:40px}
+    .pb-icon{width:24px;height:24px;flex-basis:24px;border-radius:8px;font-size:.76rem}
+    .pb-title{font-size:.76rem;line-height:1.35}
+    .pb-desc{display:none} /* 小藥丸只留標題，完整說明在上方提示與規則 */
+    /* 底部自己資訊 */
+    .mybar{order:7;margin:0;gap:8px;padding:8px}
+    .my-token{width:40px;height:40px;flex-basis:40px;font-size:1.1rem;border-width:3px}
+    .my-main{flex:1 1 calc(100% - 50px)}
+    .my-title{font-size:.92rem}
+    .my-sub{font-size:.76rem;line-height:1.45}
+    .my-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+      gap:5px;width:100%}
+    .my-stat{min-width:0;padding:4px 2px;border-radius:9px}
+    .ms-label{font-size:.62rem}
+    .ms-val{font-size:.85rem;white-space:nowrap}
+    .ms-val svg{width:16px;height:16px}
+    /* 對局紀錄在自己資訊下方，聊天／筆記／規則再往下 */
+    .log-col{order:8;width:100%}
+    .log-card{padding:8px 10px}
+    .log-card h3{font-size:.88rem}
+    .table .log{max-height:120px;font-size:.82rem}
+    .card{margin-top:10px;padding:12px;border-radius:12px}
+  }
+  /* 平板直式：同 BGA 排法，字級放大一點 */
+  @media (max-width:860px) and (min-width:641px) and (orientation:portrait){
+    .scout-player{grid-template-columns:32px minmax(0,1fr);padding:7px 8px}
+    .sp-avatar{width:32px;height:32px;flex-basis:32px;font-size:.95rem}
+    .sp-name{font-size:.92rem}
+    .sp-name .badge{font-size:.66rem;padding:1px 6px}
+    .sp-pill{font-size:.76rem;padding:2px 9px 2px 3px}
+    .sp-chip{width:20px;height:20px;flex-basis:20px;font-size:.74rem}
+    .sp-bone{font-size:inherit}
+    .sp-meta{font-size:.74rem}
+    .msg-pill{font-size:.92rem}
+    .phase-line .instr{font-size:.9rem}
+    .last-action{font-size:.86rem}
+    .pb-title{font-size:.92rem}
+    .pb-desc{display:block;font-size:.74rem}
+    .pill-btn{min-height:48px}
+    .my-title{font-size:1.02rem}
+    .my-sub{font-size:.86rem}
+  }
 </style>
 </head>
 <body>
@@ -1959,7 +2063,8 @@ function copyText(text, btn, okLabel){
 }
 function copyRoomCode(btn){ copyText(client.code, btn, "房間碼已複製 ✓"); }
 function copyInviteLink(btn){
-  var base = window.location.origin + window.location.pathname;
+  /* 邀請連結固定指向公開版網址，朋友打開即可用房間碼加入 */
+  var base = "https://wouldwolf0729.github.io/hungry-attic-monsters/";
   copyText(base + "?room=" + encodeURIComponent(client.code), btn, "邀請連結已複製 ✓");
 }
 function copyBtnsHtml(){
@@ -2312,7 +2417,8 @@ function scoutPlayersHtml(view){
         esc(posLabel(p))+'<span class="sp-sep">|</span><span class="sp-bone" title="'+
         (p.hasBone ? "骨頭還在" : "無骨頭")+'">'+bone+'</span></span>'+
         '<div class="sp-name">'+esc(p.name)+badges+'</div>'+
-        '<div class="sp-meta">'+status+' · '+COLORS[p.colorIdx].name+'色角色</div>'+
+        '<div class="sp-meta">'+status+
+        '<span class="sp-color"> · '+COLORS[p.colorIdx].name+'色角色</span></div>'+
       '</div></div>';
   }).join("");
 }
