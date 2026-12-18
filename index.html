@@ -2823,5 +2823,28 @@ function uiRematch(){
 render();
 syncThemeButtons();
 </script>
+<style>
+.full-rules-bottom{box-sizing:border-box;width:100%;max-width:100%;margin:28px 0 0;padding:14px 18px 28px;border-top:2px solid var(--line,var(--border,#bbb));background:var(--panel,var(--surface,#ffffff));color:var(--ink,var(--text,#111111));font-size:15px;line-height:1.8;overflow-wrap:anywhere}
+html[data-theme="dark"] .full-rules-bottom{background:var(--panel,var(--surface,#111111));color:var(--ink,var(--text,#ffffff))}
+.full-rules-bottom>summary{cursor:pointer;font-weight:800;font-size:17px;min-height:44px;display:flex;align-items:center;max-width:920px;margin:0 auto;color:inherit}
+.full-rules-bottom .frb-body{max-width:920px;margin:6px auto 0;color:inherit}
+.full-rules-bottom h3{margin:18px 0 6px;font-size:16px;color:inherit}
+.full-rules-bottom p,.full-rules-bottom li{color:inherit}
+.full-rules-bottom ul,.full-rules-bottom ol{margin:6px 0;padding-left:1.4em}
+.full-rules-bottom .frb-table{overflow-x:auto;max-width:100%}
+.full-rules-bottom table{border-collapse:collapse;width:100%;min-width:320px;text-align:center}
+.full-rules-bottom th,.full-rules-bottom td{border:1px solid var(--line,var(--border,#bbb));padding:5px 7px;color:inherit}
+@media(max-width:640px){.full-rules-bottom{padding:12px 14px 24px;font-size:14px}}
+</style>
+<details class="full-rules-bottom"><summary>完整規則（點開／收合）</summary><div class="frb-body">
+<h3>人數與目標</h3><p>2～4 人，約 15 分鐘。大家一起探險閣樓，滑開垃圾餵怪獸；被看門狗趕出去的人淘汰，最後一位留在閣樓的玩家獲勝。</p>
+<h3>設置</h3><p>閣樓版圖 5×5 共 25 格，每格底下躲著一隻怪獸；24 片垃圾板塊蓋住其中 24 格，恰有 1 格露出。每位玩家有 1 個角色（紅／藍／綠／黃）、同色鉛筆與 1 片骨頭，角色從閣樓入口（起點）出發。起始玩家隨機決定，順時針輪流，淘汰者跳過。</p>
+<h3>回合流程</h3><ol>
+<li><b>滑動垃圾</b>：只能沿露出空格所在的同一橫列或直行，把相鄰的 1～4 片垃圾板塊整段朝空格方向滑動（不可分段、不可斜滑）。滑動後原空格被蓋住，整段另一端露出 1 隻怪獸。被蓋住的怪獸和點心看不到，只能靠記憶。</li>
+<li><b>移動角色</b>：露出的怪獸嘴裡已有 s 個點心時，角色沿閣樓外圍窗格跑道順時針前進 s 格（s＝0 不移動）。跑道共 24 格，起始格前一格是奶奶的看門狗 Pit。移動途中或停下時經過／停在 Pit：第一次交出骨頭吸引牠、繼續移動；第二次遇到（已無骨頭）立即被趕出閣樓淘汰，該回合不再餵食。</li>
+<li><b>餵食怪獸</b>：不論怪獸嘴裡原有幾個點心，都必須在牠嘴裡畫 1 個自己顏色的點心（點／勾／圈），該格點心 +1，然後換下一位。</li></ol>
+<h3>遊戲結束</h3><p>只剩 1 名玩家在閣樓裡時，該玩家獲勝；結束時揭露全部怪獸與點心，看看有沒有怪獸從頭到尾沒被餵到。</p>
+<h3>網頁版實作說明（假設標註）</h3><p>跑道共 24 格窗格、Pit 在起點前一格；移動步數以點心總數計；點心無上限；2 人局無特殊調整。點亮起的垃圾板塊即可滑動（點哪片就露出哪格）。機器人難度簡單／中等／困難／專家（預設中等，全房共用）：只用公開揭露過的資訊，不偷看未揭露的怪獸，難度差在記憶程度與挑格規劃；速度超慢／慢／中／快（預設中）。斷線玩家由機器人託管（同難度），用同一個名字重新加入可接回座位；切背景不判定斷線，房主斷線由最早加入的在線真人接手、遊戲繼續。點露出的怪獸、Pit 或起點可看說明。</p>
+</div></details>
 </body>
 </html>
